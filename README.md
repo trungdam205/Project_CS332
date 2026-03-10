@@ -310,5 +310,6 @@ vercel --prod
 ---
 
 *TroSmart — Software Engineering Project — [Điền tên trường/lớp]*
-#   P r o j e c t _ C S 3 3 2  
+#   P r o j e c t _ C S 3 3 2 
+ 
  
