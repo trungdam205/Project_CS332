@@ -1,0 +1,229 @@
+TroSmart — Cấu trúc thư mục dự án
+====================================
+Spring Boot (Backend) + React.js (Frontend) + MySQL
+2 Role: OWNER + TENANT
+====================================
+
+trosmart/                               ← Root folder (push lên GitHub)
+│
+├── README.md                           ← Hướng dẫn cài đặt & chạy project
+├── .gitignore                          ← Ignore node_modules, .env, target/
+│
+├── backend/                            ← Spring Boot project (M1, M2, M3)
+│   ├── pom.xml                         ← Maven dependencies
+│   ├── .env                            ← Biến môi trường (KHÔNG push lên Git)
+│   │
+│   └── src/
+│       ├── main/
+│       │   ├── java/
+│       │   │   └── com/trosmart/
+│       │   │       │
+│       │   │       ├── TroSmartApplication.java    ← Entry point (@SpringBootApplication)
+│       │   │       │
+│       │   │       ├── config/                     ← M1 phụ trách
+│       │   │       │   ├── SecurityConfig.java     ← Spring Security + CORS
+│       │   │       │   ├── JwtAuthFilter.java      ← Filter xác thực JWT
+│       │   │       │   └── JwtUtil.java            ← Tạo / validate JWT token
+│       │   │       │
+│       │   │       ├── controller/                 ← M2, M3 phụ trách
+│       │   │       │   ├── AuthController.java     ← /api/auth/**
+│       │   │       │   ├── RoomController.java     ← /api/rooms/**
+│       │   │       │   ├── BillController.java     ← /api/bills/**
+│       │   │       │   ├── PaymentController.java  ← /api/payments/**
+│       │   │       │   ├── ContractController.java ← /api/contracts/**
+│       │   │       │   ├── RepairController.java   ← /api/repair-requests/**
+│       │   │       │   ├── StatsController.java    ← /api/stats/**
+│       │   │       │   ├── ChatbotController.java  ← /api/chatbot/**
+│       │   │       │   └── NotificationController.java
+│       │   │       │
+│       │   │       ├── service/                    ← M2, M3 phụ trách
+│       │   │       │   ├── AuthService.java
+│       │   │       │   ├── RoomService.java
+│       │   │       │   ├── BillService.java        ← Logic tính tiền điện/nước
+│       │   │       │   ├── PaymentService.java
+│       │   │       │   ├── ContractService.java
+│       │   │       │   ├── RepairService.java
+│       │   │       │   ├── StatsService.java
+│       │   │       │   ├── ChatbotService.java     ← Gọi Gemini API
+│       │   │       │   └── NotificationService.java
+│       │   │       │
+│       │   │       ├── repository/                 ← M1 phụ trách
+│       │   │       │   ├── UserRepository.java     ← extends JpaRepository
+│       │   │       │   ├── RoomRepository.java
+│       │   │       │   ├── BillRepository.java
+│       │   │       │   ├── PaymentRepository.java
+│       │   │       │   ├── ContractRepository.java
+│       │   │       │   ├── RepairRequestRepository.java
+│       │   │       │   └── NotificationRepository.java
+│       │   │       │
+│       │   │       ├── model/                      ← M1 phụ trách (Entity classes)
+│       │   │       │   ├── User.java               ← @Entity, @Table("users")
+│       │   │       │   ├── Room.java
+│       │   │       │   ├── Bill.java
+│       │   │       │   ├── Payment.java
+│       │   │       │   ├── Contract.java
+│       │   │       │   ├── RepairRequest.java
+│       │   │       │   ├── Notification.java
+│       │   │       │   └── enums/
+│       │   │       │       ├── Role.java           ← OWNER, TENANT
+│       │   │       │       ├── RoomStatus.java     ← AVAILABLE, OCCUPIED, MAINTENANCE
+│       │   │       │       ├── BillStatus.java     ← UNPAID, PARTIAL, PAID, OVERDUE
+│       │   │       │       └── PaymentMethod.java  ← CASH, BANK_TRANSFER, MOMO...
+│       │   │       │
+│       │   │       └── dto/                        ← M2, M3 phụ trách (Data Transfer Objects)
+│       │   │           ├── request/
+│       │   │           │   ├── LoginRequest.java
+│       │   │           │   ├── RegisterRequest.java
+│       │   │           │   ├── CreateRoomRequest.java
+│       │   │           │   ├── CreateBillRequest.java
+│       │   │           │   └── CreatePaymentRequest.java
+│       │   │           └── response/
+│       │   │               ├── LoginResponse.java  ← { token, role, fullName }
+│       │   │               ├── RoomResponse.java
+│       │   │               ├── BillResponse.java
+│       │   │               ├── PaymentResponse.java
+│       │   │               └── ApiResponse.java    ← Wrapper chung { success, message, data }
+│       │   │
+│       │   └── resources/
+│       │       ├── application.yml                 ← Config database, JWT, server port
+│       │       └── application-prod.yml            ← Config cho môi trường production (Railway)
+│       │
+│       └── test/
+│           └── java/com/trosmart/
+│               ├── service/
+│               │   ├── AuthServiceTest.java        ← M1 viết unit test
+│               │   ├── BillServiceTest.java        ← M3 viết unit test
+│               │   └── PaymentServiceTest.java
+│               └── controller/
+│                   └── AuthControllerTest.java     ← Integration test
+│
+├── frontend/                           ← React.js project (M4, M5)
+│   ├── package.json
+│   ├── vite.config.js                  ← Vite build tool config
+│   ├── tailwind.config.js              ← Tailwind CSS config
+│   ├── .env                            ← VITE_API_URL=http://localhost:8080
+│   ├── .env.production                 ← VITE_API_URL=https://api.railway.app
+│   │
+│   ├── public/
+│   │   └── favicon.ico
+│   │
+│   └── src/
+│       ├── main.jsx                    ← Entry point (ReactDOM.render)
+│       ├── App.jsx                     ← Router setup
+│       │
+│       ├── api/                        ← M5 phụ trách (Axios calls)
+│       │   ├── axiosInstance.js        ← Base config + interceptor tự thêm JWT
+│       │   ├── authApi.js              ← login(), register(), getProfile()
+│       │   ├── roomApi.js              ← getAllRooms(), createRoom()...
+│       │   ├── billApi.js              ← getBills(), createBill()...
+│       │   ├── paymentApi.js           ← createPayment(), getHistory()...
+│       │   ├── repairApi.js
+│       │   ├── statsApi.js
+│       │   └── chatbotApi.js
+│       │
+│       ├── context/                    ← M4 phụ trách
+│       │   └── AuthContext.jsx         ← Lưu { user, token, role } toàn app
+│       │
+│       ├── hooks/                      ← Custom hooks tái sử dụng
+│       │   ├── useAuth.js              ← Lấy user từ AuthContext
+│       │   └── useFetch.js             ← Generic fetch hook (loading, error, data)
+│       │
+│       ├── pages/                      ← M4, M5 phụ trách
+│       │   ├── LoginPage.jsx           ← M4
+│       │   │
+│       │   ├── owner/                  ← Chỉ OWNER truy cập được
+│       │   │   ├── DashboardPage.jsx   ← M5 — KPI + Chart.js
+│       │   │   ├── RoomsPage.jsx       ← M4 — Danh sách phòng
+│       │   │   ├── RoomDetailPage.jsx  ← M4
+│       │   │   ├── BillsPage.jsx       ← M4 — Nhập điện nước
+│       │   │   ├── PaymentsPage.jsx    ← M4 — Thu tiền
+│       │   │   ├── ContractsPage.jsx   ← M5
+│       │   │   └── RepairListPage.jsx  ← M5
+│       │   │
+│       │   └── tenant/                 ← Chỉ TENANT truy cập được
+│       │       ├── TenantHomePage.jsx  ← M5
+│       │       ├── MyRoomPage.jsx      ← M5
+│       │       ├── MyBillsPage.jsx     ← M5
+│       │       ├── PaymentPage.jsx     ← M5 — Thanh toán online
+│       │       └── RepairRequestPage.jsx ← M5
+│       │
+│       ├── components/                 ← Component tái sử dụng
+│       │   ├── layout/
+│       │   │   ├── Navbar.jsx          ← Thanh điều hướng
+│       │   │   ├── Sidebar.jsx         ← Sidebar theo role
+│       │   │   └── ProtectedRoute.jsx  ← Chặn nếu chưa login / sai role
+│       │   ├── ui/
+│       │   │   ├── LoadingSpinner.jsx
+│       │   │   ├── ErrorMessage.jsx
+│       │   │   ├── Modal.jsx
+│       │   │   └── ConfirmDialog.jsx
+│       │   ├── charts/
+│       │   │   ├── RevenueBarChart.jsx ← Chart.js bar chart
+│       │   │   └── OccupancyPieChart.jsx
+│       │   └── bills/
+│       │       ├── BillCard.jsx
+│       │       └── MeterInputForm.jsx  ← Form nhập chỉ số điện/nước
+│       │
+│       └── utils/
+│           ├── formatCurrency.js       ← Format 3137000 → "3,137,000đ"
+│           ├── formatDate.js           ← Format date → "10/03/2026"
+│           └── constants.js            ← API URLs, roles, status labels
+│
+└── database/                           ← M1 phụ trách
+    ├── schema.sql                      ← ✅ Đã có
+    └── seed.sql                        ← ✅ Đã có
+
+
+====================================
+GHI CHÚ PHÂN CÔNG
+====================================
+
+M1 — Backend Lead:
+  backend/src/.../config/           (Security, JWT)
+  backend/src/.../model/            (Entity classes)
+  backend/src/.../repository/       (JPA Repositories)
+  database/                          (schema.sql, seed.sql)
+
+M2 — Backend Dev:
+  backend/src/.../controller/AuthController, RoomController
+  backend/src/.../service/AuthService, RoomService
+  backend/src/.../dto/request & response (Auth, Room)
+
+M3 — Backend Dev:
+  backend/src/.../controller/BillController, PaymentController, ContractController
+  backend/src/.../service/BillService, PaymentService
+  backend/src/.../dto/ (Bill, Payment)
+
+M4 — Frontend Dev:
+  frontend/src/context/AuthContext.jsx
+  frontend/src/pages/LoginPage.jsx
+  frontend/src/pages/owner/RoomsPage, BillsPage, PaymentsPage
+  frontend/src/components/layout/ProtectedRoute.jsx
+
+M5 — Frontend Lead + Report:
+  frontend/src/api/          (tất cả axios calls)
+  frontend/src/pages/owner/DashboardPage
+  frontend/src/pages/tenant/ (tất cả trang tenant)
+  frontend/src/components/charts/
+  README.md + Báo cáo
+
+
+====================================
+QUY TẮC GIT
+====================================
+
+Branch strategy:
+  main          ← Code production, chỉ merge khi đã test
+  develop       ← Nhánh tích hợp chính
+  feature/auth  ← M2 làm Authentication
+  feature/rooms ← M3 làm Room module
+  feature/bills ← M3 làm Bill module
+  feature/fe-dashboard ← M5 làm Dashboard
+  feature/fe-auth      ← M4 làm Login + Auth
+
+Commit message format:
+  feat: add login API
+  fix: correct bill calculation
+  docs: update README
+  test: add AuthService unit test
+  refactor: extract JWT logic to JwtUtil
