@@ -3,14 +3,39 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/trosmart?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh
+    url: jdbc:mysql://localhost:3306/trosmart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8
     username: root
     password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
-      ddl-auto: validate
-    show-sql: true
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
 
-jwt:
-  secret: trosmart-super-secret-key-256-bits-long-enough
-  expiration: 86400000
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+  web:
+    resources:
+      static-locations: file:uploads/,classpath:/static/
+
+app:
+  jwt:
+    secret: TroSmart-Secret-Key-2026-ChangeThis-InProduction!!
+    expiration-ms: 900000
+    refresh-expiration-days: 7
+  upload:
+    base-dir: uploads
+  base-url: http://localhost:8080
+
+logging:
+  level:
+    com.trosmart: DEBUG
+    org.springframework.security: WARN
