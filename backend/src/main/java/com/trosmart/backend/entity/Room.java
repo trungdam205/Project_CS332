@@ -39,7 +39,7 @@ public class Room {
     private BigDecimal waterPriceM3;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "elec_kind", nullable = false)
+    @Column(name = "elec_kind", nullable = false, columnDefinition = "VARCHAR(50)")
     private ElecKind elecKind;
 
     @Enumerated(EnumType.STRING)

@@ -78,5 +78,4 @@ public class RoomUpdateRequest {
     public void setStatus(RoomStatus status) {
         this.status = status;
     }
-// TODO: Alt + Insert -> Getter and Setter
 }

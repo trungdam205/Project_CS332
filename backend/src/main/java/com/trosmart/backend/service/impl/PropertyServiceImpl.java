@@ -38,7 +38,7 @@ public class PropertyServiceImpl implements PropertyService {
     @Override
     public PropertyResponse createProperty(PropertyCreateRequest request) {
         Property property = new Property();
-        property.setOwnerId(1L); // Tạm fix cứng, sau này lấy từ Token
+        property.setOwnerId(request.getOwnerId());
         property.setName(request.getName());
         property.setStreet(request.getStreet());
         property.setWard(request.getWard());
