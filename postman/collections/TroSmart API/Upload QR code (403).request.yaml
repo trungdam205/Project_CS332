@@ -1,0 +1,26 @@
+$kind: http-request
+name: Upload QR code (403)
+method: POST
+url: "{{baseUrl}}/api/v1/users/me/qr-code"
+headers:
+  Authorization: Bearer {{tenantAccessToken}}
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - postman-cloud:///1f158ff0-77c0-48b0-a316-c5a3f60200e4
+      description: ""
+      disabled: false
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI4IiwiZW1haWwiOiJ0ZXN0QGdtYWlsLmNvbSIsInJvbGUiOiJvd25lciIsImlhdCI6MTc3OTc5OTk3MCwiZXhwIjoxNzc5ODAwODcwfQ.tInNENRggb8HJh9j0tlCPrphLXoyirSpz6RUm-QQkVY2b1yxaosegkdzE07aDRB7
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('[Phân quyền] Tenant không được upload QR — 403 Forbidden', function() {
+        pm.response.to.have.status(403);
+      });
+    language: text/javascript

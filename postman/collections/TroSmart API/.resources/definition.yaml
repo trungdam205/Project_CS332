@@ -1,0 +1,7 @@
+$kind: collection
+name: TroSmart API
+variables:
+  baseUrl: http://localhost:8080
+  accessToken: ""
+  refreshToken: ""
+  tenantAccessToken: ""

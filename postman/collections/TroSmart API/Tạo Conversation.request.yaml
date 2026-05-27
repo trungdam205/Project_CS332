@@ -1,0 +1,17 @@
+$kind: http-request
+name: Tạo Conversation
+method: POST
+url: "{{baseUrl}}/api/v1/conversations"
+headers:
+  Content-Type: application/json
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI5IiwiZW1haWwiOiJhbjEub3duZXJAZ21haWwuY29tIiwicm9sZSI6Im93bmVyIiwiaWF0IjoxNzc5ODY5ODA2LCJleHAiOjE3Nzk4NzA3MDZ9.9v28VzGlks7SaSF2CVv_D4CXfmjUeeR4zODZJAxRmyQCBQm_ZFhfhBMlh6jf53Kk
+body:
+  type: json
+  content: |-
+    {
+      "receiverId": 2,
+      "postId": 1
+    }

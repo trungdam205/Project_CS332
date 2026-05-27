@@ -1,0 +1,23 @@
+$kind: http-request
+name: 'Đánh dấu tất cả đã đọc'
+method: PUT
+url: '{{baseUrl}}/api/v1/notifications/read-all'
+auth:
+  type: bearer
+  credentials:
+    token: '{{tenantToken}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Response xác nhận đã đánh dấu tất cả đọc', function () {
+        var json = pm.response.json();
+        var ok = json.success === true ||
+                 (json.data && json.data.success === true) ||
+                 json.message !== undefined;
+        pm.expect(ok, 'Không có xác nhận trong response').to.be.true;
+      });
+    language: text/javascript
