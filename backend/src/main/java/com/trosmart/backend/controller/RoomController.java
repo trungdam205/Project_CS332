@@ -1,5 +1,6 @@
 package com.trosmart.backend.controller;
 
+import com.trosmart.backend.dto.request.RoomAmenityPatchRequest;
 import com.trosmart.backend.dto.request.RoomCreateRequest;
 import com.trosmart.backend.dto.request.RoomUpdateRequest;
 import com.trosmart.backend.dto.response.RoomResponse;
@@ -19,7 +20,6 @@ public class RoomController {
     }
 
     // 1. API Tìm kiếm phòng (Dành cho Tenant)
-    // Client truyền các bộ lọc qua param: /api/v1/rooms/search?district=Cầu Giấy&minPrice=2000000&status=available
     @GetMapping("/search")
     public ResponseEntity<?> searchRooms(
             @RequestParam(required = false) String district,
@@ -37,7 +37,7 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getRoomsByPropertyId(propertyId));
     }
 
-    // 3. API Lấy chi tiết 1 phòng (Bao gồm cả danh sách Tiện ích đi kèm)
+    // 3. API Lấy chi tiết 1 phòng
     @GetMapping("/{id}")
     public ResponseEntity<?> getRoomById(@PathVariable Long id) {
         return ResponseEntity.ok(roomService.getRoomById(id));
@@ -49,19 +49,26 @@ public class RoomController {
         return ResponseEntity.status(HttpStatus.CREATED).body(roomService.createRoom(request));
     }
 
-    // 5. API Cập nhật toàn bộ thông tin phòng (Bao gồm cả cập nhật lại danh sách tiện ích)
+    // 5. API Cập nhật toàn bộ thông tin phòng
     @PutMapping("/{id}")
     public ResponseEntity<?> updateRoom(@PathVariable Long id, @RequestBody RoomUpdateRequest request) {
         return ResponseEntity.ok(roomService.updateRoom(id, request));
     }
 
-    // 6. API Đổi trạng thái phòng nhanh (Ví dụ: Từ trống sang đã thuê)
+    // 6. API Đổi trạng thái phòng nhanh
     @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateRoomStatus(@PathVariable Long id, @RequestParam String newStatus) {
         roomService.updateRoomStatus(id, newStatus);
         return ResponseEntity.ok().body("Cập nhật trạng thái thành công!");
     }
 
+    // 5b. API Lắp thêm tiện ích hoặc cập nhật giá tiện ích
+    @PatchMapping("/{id}/amenities")
+    public ResponseEntity<?> patchAmenityForRoom(@PathVariable Long id, @RequestBody RoomAmenityPatchRequest request) {
+        return ResponseEntity.ok(roomService.patchAmenityForRoom(id, request));
+    }
+
+    // API Xóa 1 tiện ích khỏi phòng
     @DeleteMapping("/{roomId}/amenities/{amenityId}")
     public ResponseEntity<RoomResponse> removeAmenityFromRoom(
             @PathVariable Long roomId,
@@ -70,4 +77,10 @@ public class RoomController {
         RoomResponse updatedRoom = roomService.removeAmenityFromRoom(roomId, amenityId);
         return ResponseEntity.ok(updatedRoom);
     }
+
+    // Gọi endpoint này để đánh dấu xóa phòng, không làm mất mát hóa đơn/hợp đồng lịch sử
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteRoom(@PathVariable Long id) {
+        roomService.deleteRoomSoft(id); // Gọi hàm xóa mềm bên tầng Service
+        return ResponseEntity.ok().body("Xóa phòng trọ ID " + id + " thành công!");    }
 }

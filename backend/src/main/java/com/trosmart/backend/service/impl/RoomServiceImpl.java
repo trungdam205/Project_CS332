@@ -1,5 +1,6 @@
 package com.trosmart.backend.service.impl;
 
+import com.trosmart.backend.dto.request.RoomAmenityPatchRequest;
 import com.trosmart.backend.dto.request.RoomAmenityRequest;
 import com.trosmart.backend.dto.request.RoomCreateRequest;
 import com.trosmart.backend.dto.request.RoomUpdateRequest;
@@ -39,6 +40,7 @@ public class RoomServiceImpl implements RoomService {
         List<Room> allRooms = roomRepository.findAll();
 
         return allRooms.stream()
+                .filter(room -> room.getDeletedAt() == null) // chỉ lấy phòng chưa bị xóa mềm
                 .filter(room -> status == null || room.getStatus().name().equalsIgnoreCase(status))
                 .filter(room -> minPrice == null || room.getBasePrice().longValue() >= minPrice)
                 .filter(room -> maxPrice == null || room.getBasePrice().longValue() <= maxPrice)
@@ -50,14 +52,21 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public List<RoomResponse> getRoomsByPropertyId(Long propertyId) {
         return roomRepository.findAllByProperty_PropertyId(propertyId).stream()
+                .filter(room -> room.getDeletedAt() == null)
                 .map(RoomResponse::fromEntity)
                 .collect(Collectors.toList());
+
+
     }
 
     @Override
     public RoomResponse getRoomById(Long id) {
         Room room = roomRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + id));
+        // Kiểm tra phòng đã bị xóa mềm hay không
+        if (room.getDeletedAt() != null) {
+            throw new RuntimeException("Phòng này đã bị xóa!");
+        }
         return RoomResponse.fromEntity(room);
     }
 
@@ -66,6 +75,11 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse createRoom(RoomCreateRequest request) {
         Property property = propertyRepository.findById(request.getPropertyId())
                 .orElseThrow(() -> new RuntimeException("Khu trọ không tồn tại!"));
+
+        // Chặn tạo phòng nếu khu trọ đã bị xóa mềm
+        if (property.getDeletedAt() != null) {
+            throw new RuntimeException("Không thể thêm phòng vào khu trọ đã bị xóa!");
+        }
 
         Room room = new Room();
         room.setProperty(property);
@@ -125,60 +139,72 @@ public class RoomServiceImpl implements RoomService {
             room.setStatus(request.getStatus());
         }
 
-        List<RoomAmenity> currentAmenities = roomAmenityRepository.findByRoomRoomId(roomId);
-        List<RoomAmenityRequest> newAmenitiesReq = request.getAmenities() != null ? request.getAmenities() : new ArrayList<>();
+        Room updatedRoom = roomRepository.save(room);
+        return RoomResponse.fromEntity(updatedRoom);
+    }
 
-        // Nhánh A: XÓA các tiện ích cũ không còn xuất hiện trong request mới
-        List<RoomAmenity> toDelete = currentAmenities.stream()
-                .filter(current -> newAmenitiesReq.stream()
-                        .noneMatch(req -> req.getAmenityId().equals(current.getAmenity().getAmenityId())))
-                .collect(Collectors.toList());
-        roomAmenityRepository.deleteAll(toDelete);
+    @Override
+    @Transactional
+    public RoomResponse patchAmenityForRoom(Long roomId, RoomAmenityPatchRequest request) {
+        if (request == null || request.getAmenityId() == null) {
+            throw new RuntimeException("amenityId là bắt buộc");
+        }
+        if (request.getMonthlyFee() == null) {
+            throw new RuntimeException("monthlyFee là bắt buộc");
+        }
 
-        // 🔥 BƯỚC 3: Cập nhật lại danh sách hiện tại trong RAM sau khi đã lọc bỏ các phần tử bị xóa
-        room.getRoomAmenities().removeIf(current -> newAmenitiesReq.stream()
-                .noneMatch(req -> req.getAmenityId().equals(current.getAmenity().getAmenityId())));
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ với ID: " + roomId));
 
-        // Duyệt qua danh sách mới để chọn lọc giữa THÊM MỚI và CẬP NHẬT giá tiền
-        for (RoomAmenityRequest req : newAmenitiesReq) {
-            Optional<RoomAmenity> existingRelation = room.getRoomAmenities().stream()
-                    .filter(current -> current.getAmenity().getAmenityId().equals(req.getAmenityId()))
-                    .findFirst();
+        // Chặn patch amenity nếu phòng đã bị xóa mềm
+        if (room.getDeletedAt() != null) {
+            throw new RuntimeException("Không thể cập nhật tiện ích của phòng đã bị xóa!");
+        }
 
-            if (existingRelation.isPresent()) {
-                // Nhánh B: CẬP NHẬT giá tiền nếu có thay đổi
-                RoomAmenity dbRoomAmenity = existingRelation.get();
-                if (!dbRoomAmenity.getMonthlyFee().equals(req.getMonthlyFee())) {
-                    dbRoomAmenity.setMonthlyFee(req.getMonthlyFee());
-                    roomAmenityRepository.save(dbRoomAmenity);
-                }
-            } else {
-                // Nhánh C: THÊM MỚI mối quan hệ
-                RoomAmenity newRoomAmenity = new RoomAmenity();
-                newRoomAmenity.setRoom(room);
+        Amenity amenity = amenityRepository.findById(request.getAmenityId())
+                .orElseThrow(() -> new RuntimeException("Tiện ích với ID " + request.getAmenityId() + " không tồn tại"));
 
-                Amenity amenity = amenityRepository.findById(req.getAmenityId())
-                        .orElseThrow(() -> new RuntimeException("Tiện ích với ID " + req.getAmenityId() + " không tồn tại"));
-                newRoomAmenity.setAmenity(amenity);
-                newRoomAmenity.setMonthlyFee(req.getMonthlyFee());
+        // Tìm quan hệ hiện có trong DB
+        List<RoomAmenity> current = roomAmenityRepository.findByRoomRoomId(roomId);
+        Optional<RoomAmenity> existing = current.stream()
+                .filter(ra -> ra.getAmenity() != null && ra.getAmenity().getAmenityId().equals(request.getAmenityId()))
+                .findFirst();
 
-                roomAmenityRepository.save(newRoomAmenity);
+        if (existing.isPresent()) {
+            RoomAmenity ra = existing.get();
+            ra.setMonthlyFee(request.getMonthlyFee());
+            roomAmenityRepository.save(ra);
+        } else {
+            RoomAmenity ra = new RoomAmenity();
+            ra.setRoom(room);
+            ra.setAmenity(amenity);
+            ra.setMonthlyFee(request.getMonthlyFee());
+            roomAmenityRepository.save(ra);
 
-                // 🔥 BƯỚC 4: ÉP ĐỒNG BỘ HAI CHIỀU TRONG RAM - Thêm tiện ích mới trực tiếp vào thực thể room
-                room.getRoomAmenities().add(newRoomAmenity);
+            // đồng bộ list trong RAM (phòng hợp response map đúng)
+            if (room.getRoomAmenities() != null) {
+                room.getRoomAmenities().add(ra);
             }
         }
 
-        Room updatedRoom = roomRepository.save(room);
-        return RoomResponse.fromEntity(updatedRoom);
+        // reload room để đảm bảo amenities (EAGER) cập nhật
+        Room updated = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ với ID: " + roomId));
+        return RoomResponse.fromEntity(updated);
     }
 
     @Override
     public void updateRoomStatus(Long id, String newStatus) {
         Room room = roomRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + id));
-        room.setStatus(RoomStatus.valueOf(newStatus.toLowerCase()));
-        roomRepository.save(room);
+
+        try {
+            RoomStatus status = RoomStatus.valueOf(newStatus.toUpperCase());
+            room.setStatus(status);
+            roomRepository.save(room);
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Trạng thái phòng không hợp lệ: " + newStatus + ". Các trạng thái hợp lệ: available, rented, maintenance");
+        }
     }
 
     @Override
@@ -196,16 +222,46 @@ public class RoomServiceImpl implements RoomService {
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Phòng này hiện không sử dụng tiện ích này!"));
 
-        // 3. Xóa dòng đó đi
+        // Xóa quan hệ trong DB
         roomAmenityRepository.delete(targetRelation);
-
         roomAmenityRepository.flush();
 
-        // CÁCH DỄ NHẤT: Tìm lại phòng từ DB sau khi đã xóa để đảm bảo danh sách sạch 100%
         Room freshRoom = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ!"));
 
         // 4. Trả về thông tin phòng TƯƠI MỚI
         return RoomResponse.fromEntity(freshRoom);
+
+    }
+
+    @Override
+    @Transactional
+    public void deleteRoomSoft(Long roomId) {
+        System.out.println(">>> CHECK LOG: Da chay vao ham xoa mem voi ID: " + roomId);
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ để xóa!"));
+
+        // Chỉ đánh dấu mốc thời gian xóa chứ không gọi lệnh delete của repository
+        room.setDeletedAt(java.time.LocalDateTime.now());
+        roomRepository.save(room);
+    }
+
+    @Override
+    @Transactional
+    public void deletePropertySoft(Long propertyId) {
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khu trọ để xóa!"));
+
+        // 1. Xóa mềm khu trọ
+        property.setDeletedAt(java.time.LocalDateTime.now());
+        propertyRepository.save(property);
+
+        // 2. Cascade bằng cơm: Tự động quét và xóa mềm toàn bộ phòng thuộc khu trọ này
+        List<Room> rooms = roomRepository.findAllByProperty_PropertyId(propertyId);
+        for (Room room : rooms) {
+            room.setDeletedAt(java.time.LocalDateTime.now());
+            roomRepository.save(room);
+            roomRepository.flush();
+        }
     }
 }

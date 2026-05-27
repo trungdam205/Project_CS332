@@ -58,6 +58,9 @@ public class Property {
     @OneToMany(mappedBy = "property", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Room> rooms;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     // --- GETTERS AND SETTERS ---
 
     public Long getPropertyId() { return propertyId; }
@@ -101,4 +104,12 @@ public class Property {
 
     public List<Room> getRooms() { return rooms; }
     public void setRooms(List<Room> rooms) { this.rooms = rooms; }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
+    }
 }

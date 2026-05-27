@@ -40,6 +40,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
                         // Static file serving
                         .requestMatchers("/uploads/**").permitAll()
+
+
+                        .requestMatchers("/api/v1/properties/**").permitAll()
                         // Everything else requires auth
                         .anyRequest().authenticated()
                 )

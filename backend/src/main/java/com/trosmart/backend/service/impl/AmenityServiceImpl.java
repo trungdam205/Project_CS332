@@ -6,7 +6,9 @@ import com.trosmart.backend.entity.Amenity;
 import com.trosmart.backend.repository.AmenityRepository;
 import com.trosmart.backend.service.AmenityService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,6 +24,7 @@ public class AmenityServiceImpl implements AmenityService {
     @Override
     public List<AmenityResponse> getAllAmenities() {
         return amenityRepository.findAll().stream()
+                .filter(a -> a.getDeletedAt() == null) // Lọc bỏ amenity đã xóa mềm
                 .map(AmenityResponse::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -30,6 +33,11 @@ public class AmenityServiceImpl implements AmenityService {
     public AmenityResponse getAmenityById(Long id) {
         Amenity amenity = amenityRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tiện ích với ID: " + id));
+
+        // Kiểm tra amenity đã bị xóa mềm hay không
+        if (amenity.getDeletedAt() != null) {
+            throw new RuntimeException("Tiện ích này đã bị xóa!");
+        }
         return AmenityResponse.fromEntity(amenity);
     }
 
@@ -44,9 +52,15 @@ public class AmenityServiceImpl implements AmenityService {
     }
 
     @Override
+    @Transactional
     public AmenityResponse updateAmenity(Long id, AmenityRequest request) {
         Amenity amenity = amenityRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tiện ích với ID: " + id));
+
+        // Chặn update nếu amenity đã bị xóa mềm
+        if (amenity.getDeletedAt() != null) {
+            throw new RuntimeException("Không thể cập nhật tiện ích đã bị xóa!");
+        }
 
         amenity.setName(request.getName());
         amenity.setIcon(request.getIcon());
@@ -56,11 +70,13 @@ public class AmenityServiceImpl implements AmenityService {
     }
 
     @Override
+    @Transactional
     public void deleteAmenity(Long id) {
-        // Kiểm tra xem có tồn tại không trước khi xóa
-        if (!amenityRepository.existsById(id)) {
-            throw new RuntimeException("Không tìm thấy tiện ích với ID: " + id);
-        }
-        amenityRepository.deleteById(id);
+        Amenity amenity = amenityRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tiện ích với ID: " + id));
+
+        // Áp dụng soft delete thay vì hard delete
+        amenity.setDeletedAt(LocalDateTime.now());
+        amenityRepository.save(amenity);
     }
 }

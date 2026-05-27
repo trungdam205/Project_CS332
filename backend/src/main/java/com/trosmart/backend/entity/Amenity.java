@@ -1,6 +1,7 @@
 package com.trosmart.backend.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "amenity")
@@ -17,6 +18,9 @@ public class Amenity {
     @Column(length = 50)
     private String icon;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     // --- GETTERS AND SETTERS ---
 
     public Long getAmenityId() { return amenityId; }
@@ -27,4 +31,7 @@ public class Amenity {
 
     public String getIcon() { return icon; }
     public void setIcon(String icon) { this.icon = icon; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }
