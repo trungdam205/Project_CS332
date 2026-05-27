@@ -8,9 +8,14 @@ spring:
     password: 10052901
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
 
-jwt:
-  secret: trosmart-super-secret-key-256-bits-long-enough
-  expiration: 86400000
+app:
+  jwt:
+    secret: trosmart-super-secret-key-256-bits-long-enough
+    expiration-ms: 86400000
+    refresh-expiration-days: 7
+  upload:
+    base-dir: uploads
+  base-url: http://localhost:8081
