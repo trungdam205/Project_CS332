@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "post_rules")
+@Table(name = "Post_Rule")
 @Getter
 @Setter
 @NoArgsConstructor

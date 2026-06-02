@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "post_images")
+@Table(name = "Post_Image")
 @Getter
 @Setter
 @NoArgsConstructor

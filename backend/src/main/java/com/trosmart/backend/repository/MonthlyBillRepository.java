@@ -8,6 +8,6 @@ import java.util.List;
 
 @Repository
 public interface MonthlyBillRepository extends JpaRepository<MonthlyBill, Long> {
-    List<MonthlyBill> findByContractId(Long contractId);
+    List<MonthlyBill> findByRecordId(Long recordId);
     List<MonthlyBill> findByStatus(String status); // Phục vụ hiển thị phòng nợ tiền trên Dashboard (UR-L056)
 }
