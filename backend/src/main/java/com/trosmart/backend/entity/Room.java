@@ -56,6 +56,9 @@ public class Room {
 
     @OneToMany(mappedBy = "room", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     private List<RoomAmenity> roomAmenities;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
     // --- GETTERS AND SETTERS ---
 
     public Long getRoomId() { return roomId; }
@@ -96,4 +99,8 @@ public class Room {
 
     public List<RoomAmenity> getRoomAmenities() { return roomAmenities; }
     public void setRoomAmenities(List<RoomAmenity> roomAmenities) { this.roomAmenities = roomAmenities; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt;     }
+
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

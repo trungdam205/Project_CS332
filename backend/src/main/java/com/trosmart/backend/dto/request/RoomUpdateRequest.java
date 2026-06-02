@@ -2,7 +2,6 @@ package com.trosmart.backend.dto.request;
 import com.trosmart.backend.entity.ElecKind;
 import com.trosmart.backend.entity.RoomStatus;
 import java.math.BigDecimal;
-import java.util.List;
 
 public class RoomUpdateRequest {
     private String roomNumber;
@@ -13,7 +12,6 @@ public class RoomUpdateRequest {
     private BigDecimal waterPriceM3;
     private ElecKind elecKind;
     private RoomStatus status;
-    private List<RoomAmenityRequest> amenities;
 
     public BigDecimal getElecPriceKwh() {
         return elecPriceKwh;
@@ -45,10 +43,6 @@ public class RoomUpdateRequest {
 
     public RoomStatus getStatus() {
         return status;
-    }
-
-    public List<RoomAmenityRequest> getAmenities() {
-        return amenities;
     }
 
     public void setAreaSqm(BigDecimal areaSqm) {

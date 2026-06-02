@@ -178,10 +178,10 @@ INSERT INTO `Amenity` (`amenity_id`, `name`, `icon`) VALUES
 -- ─────────────────────────────────────────────────────────────
 INSERT INTO `ROOM_AMENITY` (`room_id`, `amenity_id`, `monthly_fee`) VALUES
 -- room 101 (available)
-(1, 1, 0),       
-(1, 2, 0),       
-(1, 5, 100000),  
-(1, 6, 100000),  
+(1, 1, 0),
+(1, 2, 0),
+(1, 5, 100000),
+(1, 6, 100000),
 -- room 102 (Khoa)
 (2, 1, 0),
 (2, 2, 0),
@@ -201,23 +201,23 @@ INSERT INTO `ROOM_AMENITY` (`room_id`, `amenity_id`, `monthly_fee`) VALUES
 (4, 4, 150000),
 (4, 5, 100000),
 (4, 6, 100000),
-(4, 8, 0),       
+(4, 8, 0),
 -- room 201 (available)
 (5, 1, 0),
 (5, 2, 0),
 (5, 3, 0),
 (5, 4, 150000),
-(5, 5, 0),       
+(5, 5, 0),
 (5, 6, 100000),
-(5, 9, 0),       
-(5, 11, 0),      
+(5, 9, 0),
+(5, 11, 0),
 -- room 202
 (6, 1, 0),
 (6, 2, 0),
 (6, 3, 0),
 (6, 4, 150000),
 (6, 5, 0),
-(6, 7, 300000),  
+(6, 7, 300000),
 (6, 9, 0),
 (6, 11, 0),
 -- room A01 (Đức - pending)
@@ -281,172 +281,3 @@ VALUES
  'Apartment 32m² cao cấp - Bạch Mai, Hai Bà Trưng',
  'Căn hộ studio 32m², thiết kế hiện đại. Tòa nhà có bảo vệ, camera an ninh toàn bộ. Tiện ích: điều hòa, bếp từ, máy nước nóng, wifi tốc độ cao. Gần bệnh viện Bạch Mai, ĐH Kinh Tế Quốc Dân.',
  'active', '2026-04-20 10:00:00', '2026-07-20 10:00:00', '2026-04-20 10:00:00');
-
--- ─────────────────────────────────────────────────────────────
--- 8. POST_IMAGE
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Post_Image` (`post_id`, `post_image_url`, `sort_order`) VALUES
-(1, '/uploads/posts/p1_img1.jpg', 0),
-(1, '/uploads/posts/p1_img2.jpg', 1),
-(1, '/uploads/posts/p1_img3.jpg', 2),
-(4, '/uploads/posts/p4_img1.jpg', 0),
-(4, '/uploads/posts/p4_img2.jpg', 1),
-(4, '/uploads/posts/p4_img3.jpg', 2),
-(4, '/uploads/posts/p4_img4.jpg', 3),
-(5, '/uploads/posts/p5_img1.jpg', 0),
-(5, '/uploads/posts/p5_img2.jpg', 1),
-(5, '/uploads/posts/p5_img3.jpg', 2),
-(7, '/uploads/posts/p7_img1.jpg', 0),
-(7, '/uploads/posts/p7_img2.jpg', 1),
-(7, '/uploads/posts/p7_img3.jpg', 2),
-(7, '/uploads/posts/p7_img4.jpg', 3);
-
--- ─────────────────────────────────────────────────────────────
--- 9. POST_RULE
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Post_Rule` (`post_id`, `rule_text`, `sort_order`) VALUES
-(1, 'Không nuôi thú cưng.',                        0),
-(1, 'Không hút thuốc trong phòng.',                1),
-(1, 'Đóng cổng trước 23:00.',                      2),
-(1, 'Không tụ tập gây ồn ào sau 22:00.',           3),
-(4, 'Tối đa 2 người ở.',                           0),
-(4, 'Không nuôi thú cưng.',                        1),
-(4, 'Không hút thuốc trong phòng.',                2),
-(4, 'Khách ở lại qua đêm báo trước chủ nhà.',      3),
-(5, 'Tối đa 2 người ở chính thức.',                0),
-(5, 'Không hút thuốc, không thú cưng.',            1),
-(5, 'Giữ vệ sinh chung khu vực thang bộ.',         2),
-(5, 'Không sửa chữa, đóng đinh tự ý.',             3),
-(5, 'Đặt cọc 2 tháng tiền nhà.',                   4),
-(7, 'Không hút thuốc trong tòa nhà.',              0),
-(7, 'Không nuôi thú cưng.',                        1),
-(7, 'Phân loại rác đúng nơi quy định.',            2),
-(7, 'Không tự ý cho người khác mượn phòng.',       3);
-
--- ─────────────────────────────────────────────────────────────
--- 10. CONTRACTS
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Contracts`
-    (`contract_id`, `room_id`, `tenant_id`, `owner_id`,
-     `start_date`, `end_date`, `deposit_amount`,
-     `e_signature_otp`, `signed_at`, `status`, `created_at`)
-VALUES
-(1, 2, 4, 2,
- '2026-02-01', '2027-02-01', 5600000,
- NULL, '2026-02-01 10:30:00', 'active',
- '2026-01-28 08:00:00'),
-
-(2, 3, 5, 2,
- '2026-03-01', '2027-03-01', 6000000,
- NULL, '2026-03-01 09:15:00', 'active',
- '2026-02-25 10:00:00'),
-
-(3, 7, 6, 3,
- '2026-06-01', '2027-06-01', 8000000,
- '482931', NULL, 'pending',
- '2026-05-20 11:00:00'),
-
-(4, 2, 7, 2,
- '2025-06-01', '2026-01-31', 5600000,
- NULL, '2025-06-01 10:00:00', 'expired',
- '2025-05-28 08:00:00');
-
--- ─────────────────────────────────────────────────────────────
--- 11. RECORD
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Record`
-    (`record_id`, `room_id`, `contract_id`,
-     `billing_month`, `billing_year`,
-     `elec_previous`, `elec_current`, `elec_amount`,
-     `water_previous`, `water_current`, `water_amount`,
-     `applied_normal_price`)
-VALUES
-(1, 2, 1,
- 3, 2026,
- 1250.00, 1382.00, 132.00,   
- 45.00,   51.00,   6.00,     
- 2800000.00),                
-
-(2, 2, 1,
- 4, 2026,
- 1382.00, 1510.00, 128.00,   
- 51.00,   57.50,   6.50,     
- 2800000.00),
-
-(3, 3, 2,
- 3, 2026,
- 870.00, 1005.00, 135.00,    
- 30.00,  37.00,   7.00,      
- 3000000.00),
-
-(4, 3, 2,
- 4, 2026,
- 1005.00, 1148.00, 143.00,   
- 37.00,   44.00,   7.00,     
- 3000000.00);
-
--- ─────────────────────────────────────────────────────────────
--- 12. MONTHLY_BILL
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Monthly_Bill`
-    (`bill_id`, `record_id`, `billing_date`,
-     `room_bill`, `elec_bill`, `water_bill`, `amenity_bill`, `total_amount`,
-     `payment_proof_url`, `status`, `paid_at`, `created_at`)
-VALUES
-(1, 1, '2026-03-05',
- 2800000, 462000, 90000, 200000, 3552000,
- '/uploads/proofs/bill1_proof.jpg',
- 'paid', '2026-03-12 14:30:00',
- '2026-03-05 08:00:00'),
-
-(2, 2, '2026-04-05',
- 2800000, 448000, 97500, 200000, 3545500,
- '/uploads/proofs/bill2_proof.jpg',
- 'pending_confirm', NULL,
- '2026-04-05 08:00:00'),
-
-(3, 3, '2026-03-05',
- 3000000, 472500, 105000, 350000, 3927500,
- '/uploads/proofs/bill3_proof.jpg',
- 'paid', '2026-03-10 16:00:00',
- '2026-03-05 08:00:00'),
-
-(4, 4, '2026-04-05',
- 3000000, 500500, 105000, 350000, 3955500,
- NULL,
- 'unpaid', NULL,
- '2026-04-05 08:00:00');
-
--- ─────────────────────────────────────────────────────────────
--- 13. CONVERSATION
--- ─────────────────────────────────────────────────────────────
-INSERT INTO `Conversation`
-    (`conversation_id`, `user_a`, `user_b`, `post_id`, `last_message_at`, `created_at`)
-VALUES
-(1, 2, 7, 1,  '2026-05-20 15:45:00', '2026-05-20 15:00:00'),
-(2, 3, 6, 6,  '2026-05-21 10:30:00', '2026-05-19 09:00:00'),
-(3, 2, 4, NULL,'2026-04-10 11:00:00', '2026-04-10 10:30:00');
-
--- ─────────────────────────────────────────────────────────────
--- 14. MESSAGE
--- ─────────────────────────────────────────────────────────────
-DESCRIBE Message;
-INSERT INTO `Message`
-    (`conversation_id`, `sender_id`, `content`, `sent_at`, `is_read`, `read_at`)
-VALUES
-(1, 7, 'Chào anh, em thấy bài đăng phòng 101 của anh. Phòng còn trống không ạ?',
- '2026-05-20 15:00:00', TRUE, '2026-05-20 15:05:00'),
-(1, 2, 'Chào em, phòng vẫn còn trống. Em có muốn đến xem trực tiếp không?',
- '2026-05-20 15:10:00', TRUE, '2026-05-20 15:15:00'),
-(1, 7, 'Dạ anh cho em hỏi phòng có thể ở 2 người không ạ? Và tiền điện tính theo giá nào ạ?',
- '2026-05-20 15:20:00', TRUE, '2026-05-20 15:25:00'),
-(1, 2, 'Được em nhé, phòng tối đa 2 người. Điện tính theo giá nhà nước 3,500đ/kWh. Nước 15,000đ/m³.',
- '2026-05-20 15:30:00', TRUE, '2026-05-20 15:35:00'),
-(1, 7, 'Vậy cuối tuần này em đến xem được không anh?',
- '2026-05-20 15:45:00', FALSE, NULL),
-
-(2, 6, 'Chị ơi, em muốn hỏi về phòng A01 ạ. Phòng còn không chị?', '2026-05-19 09:00:00', TRUE, '2026-05-19 09:30:00'),
-(2, 3, 'Còn em ơi! Em có thể đến xem phòng bất cứ lúc nào trong giờ hành chính nhé.', '2026-05-19 09:35:00', TRUE, '2026-05-19 10:00:00'),
-(2, 6, 'Chị cho em hỏi phòng có thể dọn vào tháng 6 không ạ?', '2026-05-19 10:05:00', TRUE, '2026-05-19 10:15:00'),
-(2, 3, 'Được em, chị vừa tạo hợp đồng cho em rồi. Em kiểm tra app và ký xác nhận nhé!', '2026-05-21 10:00:00', TRUE, '2026-05-21 10:05:00'),
-(2, 6, 'Dạ em cảm ơn chị nhiều!', '2026-05-21 10:30:00', FALSE, NULL);

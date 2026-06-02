@@ -1,5 +1,6 @@
 package com.trosmart.backend.service;
 
+import com.trosmart.backend.dto.request.RoomAmenityPatchRequest;
 import com.trosmart.backend.dto.request.RoomCreateRequest;
 import com.trosmart.backend.dto.request.RoomUpdateRequest;
 import com.trosmart.backend.dto.response.RoomResponse;
@@ -11,6 +12,9 @@ public interface RoomService {
     RoomResponse getRoomById(Long id);
     RoomResponse createRoom(RoomCreateRequest request);
     RoomResponse updateRoom(Long id, RoomUpdateRequest request);
+    RoomResponse patchAmenityForRoom(Long roomId, RoomAmenityPatchRequest request);
     RoomResponse removeAmenityFromRoom(Long roomId, Long amenityId);
     void updateRoomStatus(Long id, String newStatus);
+    void deleteRoomSoft(Long roomId);
+    void deletePropertySoft(Long propertyId);
 }

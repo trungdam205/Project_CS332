@@ -52,4 +52,10 @@ public class PropertyController {
         propertyService.deleteProperty(id);
         return ResponseEntity.noContent().build();
     }
+
+    // 6. API Lấy danh sách tiện ích của một khu trọ
+    @GetMapping("/{id}/amenities")
+    public ResponseEntity<?> getAmenitiesByPropertyId(@PathVariable Long id) {
+        return ResponseEntity.ok(propertyService.getAmenitiesByPropertyId(id));
+    }
 }
