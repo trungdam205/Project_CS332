@@ -10,6 +10,7 @@ public interface RoomService {
     List<RoomResponse> searchRooms(String district, Long minPrice, Long maxPrice, String status, String type);
     List<RoomResponse> getRoomsByPropertyId(Long propertyId);
     RoomResponse getRoomById(Long id);
+    List<?> getAmenitiesByRoomId(Long roomId);
     RoomResponse createRoom(RoomCreateRequest request);
     RoomResponse updateRoom(Long id, RoomUpdateRequest request);
     RoomResponse patchAmenityForRoom(Long roomId, RoomAmenityPatchRequest request);

@@ -26,36 +26,58 @@ public class RoomResponse {
     // Danh sách tiện ích đã được map sang DTO
     private List<RoomAmenityResponse> amenities;
 
-    public static RoomResponse fromEntity(Room room) {
+    public static RoomResponse fromEntity(com.trosmart.backend.entity.Room room) {
         RoomResponse res = new RoomResponse();
         res.setRoomId(room.getRoomId());
-
-        // Tránh lỗi null nếu phòng chưa có property
-        if (room.getProperty() != null) {
-            res.setPropertyId(room.getProperty().getPropertyId());
-            res.setPropertyName(room.getProperty().getName());
-        }
-
         res.setRoomNumber(room.getRoomNumber());
         res.setAreaSqm(room.getAreaSqm());
         res.setMaxCapacity(room.getMaxCapacity());
-        res.setBasePrice(room.getBasePrice());
-        res.setElecPriceKwh(room.getElecPriceKwh());
-        res.setWaterPriceM3(room.getWaterPriceM3());
-        res.setElecKind(room.getElecKind());
+        res.setElecPriceKwh(room.getElecPriceKwh()); // Tiền điện tính theo số kwh giữ nguyên
         res.setStatus(room.getStatus());
         res.setCreatedAt(room.getCreatedAt());
 
-        // 🔥 SỬA TẠI ĐÂY: Đảm bảo kiểm tra đúng tên thuộc tính trong Entity Room của bạn
-        // Khả năng cao thuộc tính trong Room entity của bạn tên là 'amenities' hoặc 'roomAmenities'
-        // Tui thêm kiểm tra .isEmpty() để nếu mảng rỗng thì Frontend nhận về mảng rỗng [], không bị null.
+        // 1. Tránh lỗi null nếu phòng chưa được gán vào tòa nhà (Property)
+        if (room.getProperty() != null) {
+            res.setPropertyId(room.getProperty().getPropertyId());
+            res.setPropertyName(room.getProperty().getName());
+
+            // 🔥 LOGIC OVERRIDE 1: Tiền phòng (Base Price)
+            if (room.getBasePrice() != null) {
+                res.setBasePrice(room.getBasePrice()); // Sử dụng giá riêng của phòng
+            } else {
+                res.setBasePrice(room.getProperty().getBasePrice()); // Kế thừa giá mặc định của tòa nhà
+            }
+
+            // 🔥 LOGIC OVERRIDE 2: Tiền nước (Water Price)
+            if (room.getWaterPriceM3() != null) {
+                res.setWaterPriceM3(room.getWaterPriceM3()); // Sử dụng giá riêng của phòng
+            } else {
+                res.setWaterPriceM3(room.getProperty().getWaterPriceM3()); // Kế thừa giá mặc định của tòa nhà
+            }
+
+            // 🔥 LOGIC OVERRIDE 3: Hình thức dùng điện (Elec Kind)
+            if (room.getElecKind() != null) {
+                res.setElecKind(room.getElecKind()); // Sử dụng cấu hình riêng của phòng
+            } else {
+                // Do elecKind dưới DB của Properties dùng ENUM, ta cần chuyển sang String/Enum tương ứng tùy DTO của bạn
+                // Ở đây gán trực tiếp hoặc dùng .name() nếu res.setElecKind nhận String:
+                res.setElecKind(room.getProperty().getElecKind());
+            }
+        } else {
+            // Phòng đứng độc lập thì giữ nguyên giá gốc của phòng (dù có thể là null)
+            res.setBasePrice(room.getBasePrice());
+            res.setWaterPriceM3(room.getWaterPriceM3());
+            res.setElecKind(room.getElecKind());
+        }
+
+        // 2. Xử lý danh sách tiện ích (Amenities) trả về mảng rỗng [] thay vì null
         if (room.getRoomAmenities() != null && !room.getRoomAmenities().isEmpty()) {
             List<RoomAmenityResponse> amenityResponses = room.getRoomAmenities().stream()
                     .map(RoomAmenityResponse::fromEntity)
                     .collect(Collectors.toList());
             res.setAmenities(amenityResponses);
         } else {
-            res.setAmenities(new ArrayList<>()); // Đảm bảo luôn trả về mảng rỗng [] thay vì null
+            res.setAmenities(new java.util.ArrayList<>());
         }
 
         return res;

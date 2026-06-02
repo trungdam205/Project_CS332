@@ -4,6 +4,7 @@ import com.trosmart.backend.dto.request.RoomAmenityPatchRequest;
 import com.trosmart.backend.dto.request.RoomAmenityRequest;
 import com.trosmart.backend.dto.request.RoomCreateRequest;
 import com.trosmart.backend.dto.request.RoomUpdateRequest;
+import com.trosmart.backend.dto.response.AmenityResponse;
 import com.trosmart.backend.dto.response.RoomResponse;
 import com.trosmart.backend.entity.*;
 import com.trosmart.backend.repository.AmenityRepository;
@@ -18,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 @Service
 public class RoomServiceImpl implements RoomService {
@@ -53,6 +56,12 @@ public class RoomServiceImpl implements RoomService {
     public List<RoomResponse> getRoomsByPropertyId(Long propertyId) {
         return roomRepository.findAllByProperty_PropertyId(propertyId).stream()
                 .filter(room -> room.getDeletedAt() == null)
+                .peek(room -> {
+                    // Mẹo nhỏ: Đánh thức Hibernate nạp dữ liệu thật của Property tránh lỗi Lazy Proxy
+                    if (room.getProperty() != null) {
+                        room.getProperty().getName(); // Trigger load dữ liệu
+                    }
+                })
                 .map(RoomResponse::fromEntity)
                 .collect(Collectors.toList());
 
@@ -70,9 +79,14 @@ public class RoomServiceImpl implements RoomService {
         return RoomResponse.fromEntity(room);
     }
 
+    // Nhớ inject thêm EntityManager ở đầu class nếu chưa có nha Viper:
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @Override
     @Transactional
     public RoomResponse createRoom(RoomCreateRequest request) {
+        // 1. Nạp tươi dữ liệu Property từ Database lên
         Property property = propertyRepository.findById(request.getPropertyId())
                 .orElseThrow(() -> new RuntimeException("Khu trọ không tồn tại!"));
 
@@ -86,19 +100,21 @@ public class RoomServiceImpl implements RoomService {
         room.setRoomNumber(request.getRoomNumber());
         room.setAreaSqm(request.getAreaSqm());
         room.setMaxCapacity(request.getMaxCapacity());
+
+        // Gán giá trị thô từ Request xuống (DB nhận null nếu truyền null)
         room.setBasePrice(request.getBasePrice());
         room.setElecPriceKwh(request.getElecPriceKwh());
         room.setWaterPriceM3(request.getWaterPriceM3());
         room.setElecKind(request.getElecKind());
-
         room.setStatus(RoomStatus.available);
 
-        // 🔥 BƯỚC 1: Khởi tạo sẵn một mảng rỗng trong Room entity để tí nữa nhét vào
-        List<RoomAmenity> amenityList = new ArrayList<>();
-        room.setRoomAmenities(amenityList); // Nhớ check đúng tên hàm setRoomAmenities trong Room.java của bạn nha
+        // Khởi tạo sẵn một mảng rỗng trong Room entity để tí nữa nhét vào
+        List<RoomAmenity> amenityList = new java.util.ArrayList<>();
+        room.setRoomAmenities(amenityList);
 
         Room savedRoom = roomRepository.save(room);
 
+        // 2. Xử lý logic chèn mớ Tiện ích (Amenities)
         if (request.getAmenities() != null) {
             for (RoomAmenityRequest amtReq : request.getAmenities()) {
                 RoomAmenity roomAmenity = new RoomAmenity();
@@ -113,12 +129,20 @@ public class RoomServiceImpl implements RoomService {
                 // Lưu vào bảng trung gian
                 roomAmenityRepository.save(roomAmenity);
 
-                // 🔥 BƯỚC 2: ÉP ĐỒNG BỘ HAI CHIỀU TRONG RAM - Nhét thẳng vào list của savedRoom
+                // ÉP ĐỒNG BỘ HAI CHIỀU TRONG RAM - Nhét thẳng vào list của savedRoom
                 savedRoom.getRoomAmenities().add(roomAmenity);
             }
         }
 
-        // Trả về map DTO luôn từ đối tượng savedRoom đã được nạp đầy đủ tiện ích trong RAM
+        // 🔥 PHẪU THUẬT THẦN THÁNH Ở ĐÂY:
+        // Lệnh flush() này sẽ ép Hibernate bắn ngay toàn bộ lệnh INSERT xuống MySQL.
+        roomRepository.flush();
+
+        // Lệnh refresh() này sẽ bắt Hibernate xóa sạch cache cũ trên RAM, đi xuống DB lôi lại bản ghi
+        // tươi mới 100% lên (Nạp kèm toàn bộ data xịn của bảng Properties dán vào).
+        entityManager.refresh(savedRoom);
+
+        // Trả về map DTO luôn từ đối tượng savedRoom đã được refresh sạch sẽ dữ liệu kế thừa
         return RoomResponse.fromEntity(savedRoom);
     }
 
@@ -214,24 +238,17 @@ public class RoomServiceImpl implements RoomService {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ!"));
 
-        // 2. Tìm chính xác dòng liên kết giữa phòng này và tiện ích này trong bảng trung gian
-        List<RoomAmenity> relations = roomAmenityRepository.findByRoomRoomId(roomId);
-
-        RoomAmenity targetRelation = relations.stream()
-                .filter(ra -> ra.getAmenity().getAmenityId().equals(amenityId))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Phòng này hiện không sử dụng tiện ích này!"));
-
-        // Xóa quan hệ trong DB
-        roomAmenityRepository.delete(targetRelation);
+        // 2. Gọi hàm xóa thẳng cánh cò bay dưới DB, bất chấp cache
+        roomAmenityRepository.deleteByRoomIdAndAmenityId(roomId, amenityId);
         roomAmenityRepository.flush();
 
-        Room freshRoom = roomRepository.findById(roomId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ!"));
+        // 3. Đồng bộ lại trên RAM để JSON trả về ngay lúc đó sạch sẽ
+        if (room.getRoomAmenities() != null) {
+            room.getRoomAmenities().removeIf(ra -> ra.getAmenity().getAmenityId().equals(amenityId));
+        }
 
-        // 4. Trả về thông tin phòng TƯƠI MỚI
-        return RoomResponse.fromEntity(freshRoom);
-
+        // 4. Trả về thông tin phòng tươi mới
+        return RoomResponse.fromEntity(room);
     }
 
     @Override
@@ -263,5 +280,25 @@ public class RoomServiceImpl implements RoomService {
             roomRepository.save(room);
             roomRepository.flush();
         }
+    }
+
+    @Override
+    public List<AmenityResponse> getAmenitiesByRoomId(Long roomId) {
+        // 1. Kiểm tra xem phòng có tồn tại không (và chưa bị xóa mềm)
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ ID: " + roomId));
+
+        if (room.getDeletedAt() != null) {
+            throw new RuntimeException("Phòng trọ này đã bị xóa!");
+        }
+
+        // 2. Lấy danh sách tiện ích của phòng này (Thông qua bảng trung gian RoomAmenity)
+        // Giống hệt cách bạn đã query rất chuẩn bên PropertyServiceImpl
+        List<RoomAmenity> roomAmenities = roomAmenityRepository.findByRoomRoomId(roomId);
+
+        // 3. Biến đổi dữ liệu Entity thành DTO trả về cho Controller
+        return roomAmenities.stream()
+                .map(ra -> AmenityResponse.fromEntity(ra.getAmenity()))
+                .collect(Collectors.toList());
     }
 }

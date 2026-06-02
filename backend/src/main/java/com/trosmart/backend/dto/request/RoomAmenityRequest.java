@@ -17,5 +17,4 @@ public class RoomAmenityRequest {
         this.monthlyFee = monthlyFee;
     }
 
-    // TODO: Alt + Insert -> Getter and Setter
 }
