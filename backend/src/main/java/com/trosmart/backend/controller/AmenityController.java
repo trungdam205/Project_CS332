@@ -6,6 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @RestController
 @RequestMapping("/api/v1/amenities")
 public class AmenityController {
@@ -31,6 +34,15 @@ public class AmenityController {
         return ResponseEntity.status(HttpStatus.CREATED).body(amenityService.createAmenity(request));
     }
 
+    @PostMapping("/batch")
+    public ResponseEntity<?> createAmenities(@RequestBody List<AmenityRequest> requests) {
+        List<?> createdAmenities = requests.stream()
+                .map(amenityService::createAmenity)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdAmenities);
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<?> updateAmenity(@PathVariable Long id, @RequestBody AmenityRequest request) {
         return ResponseEntity.ok(amenityService.updateAmenity(id, request));
@@ -41,4 +53,5 @@ public class AmenityController {
         amenityService.deleteAmenity(id);
         return ResponseEntity.noContent().build();
     }
+
 }

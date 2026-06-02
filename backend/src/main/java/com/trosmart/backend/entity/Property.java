@@ -25,6 +25,16 @@ public class Property {
     @Column(nullable = false)
     private String street;
 
+    @Column(name = "base_price", precision = 12, scale = 0)
+    private BigDecimal basePrice;
+
+    @Column(name = "water_price_m3", precision = 8, scale = 0)
+    private BigDecimal waterPriceM3;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "elec_kind")
+    private ElecKind elecKind;
+
     @Column(nullable = false)
     private String ward;
 
@@ -77,6 +87,15 @@ public class Property {
 
     public String getWard() { return ward; }
     public void setWard(String ward) { this.ward = ward; }
+
+    public BigDecimal getBasePrice() { return basePrice; }
+    public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
+
+    public BigDecimal getWaterPriceM3() { return waterPriceM3; }
+    public void setWaterPriceM3(BigDecimal waterPriceM3) { this.waterPriceM3 = waterPriceM3; }
+
+    public ElecKind getElecKind() { return elecKind; }
+    public void setElecKind(ElecKind elecKind) { this.elecKind = elecKind; }
 
     public String getDistrict() { return district; }
     public void setDistrict(String district) { this.district = district; }

@@ -38,7 +38,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
-                        // Static file serving
+                        .requestMatchers("/api/v1/amenities", "/api/v1/amenities/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rooms/**").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/rooms/**").hasRole("OWNER")                        // Static file serving
                         .requestMatchers("/uploads/**").permitAll()
 
 

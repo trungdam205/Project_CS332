@@ -29,17 +29,17 @@ public class Room {
     @Column(name = "max_capacity", nullable = false, columnDefinition = "TINYINT")
     private Integer maxCapacity;
 
-    @Column(name = "base_price", nullable = false, precision = 12, scale = 0)
+    @Column(name = "base_price", precision = 12, scale = 0)
     private BigDecimal basePrice;
 
-    @Column(name = "elec_price_kwh", nullable = false, precision = 8, scale = 0)
+    @Column(name = "elec_price_kwh", precision = 8, scale = 0)
     private BigDecimal elecPriceKwh;
 
-    @Column(name = "water_price_m3", nullable = false, precision = 8, scale = 0)
+    @Column(name = "water_price_m3", precision = 8, scale = 0)
     private BigDecimal waterPriceM3;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "elec_kind", nullable = false, columnDefinition = "VARCHAR(50)")
+    @Column(name = "elec_kind", columnDefinition = "VARCHAR(50)")
     private ElecKind elecKind;
 
     @Enumerated(EnumType.STRING)

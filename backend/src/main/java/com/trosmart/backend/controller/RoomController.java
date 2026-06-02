@@ -83,4 +83,12 @@ public class RoomController {
     public ResponseEntity<?> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoomSoft(id); // Gọi hàm xóa mềm bên tầng Service
         return ResponseEntity.ok().body("Xóa phòng trọ ID " + id + " thành công!");    }
+
+    // API Lấy danh sách tiện ích của 1 phòng cụ thể
+    @GetMapping("/{id}/amenities")
+    public ResponseEntity<?> getAmenitiesByRoomId(@PathVariable Long id) {
+        return ResponseEntity.ok(roomService.getAmenitiesByRoomId(id));
+    }
+
+
 }
