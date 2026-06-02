@@ -30,6 +30,7 @@ public class Message {
     private LocalDateTime sentAt;
 
     @Column(name = "is_read", nullable = false)
+    @Builder.Default
     private boolean read = false;
 
     @Column(name = "read_at")

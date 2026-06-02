@@ -12,6 +12,7 @@ public class RefreshToken {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "refresh_token_id") // <-- ĐỊNH NGHĨA RÕ TÊN CỘT KHÓA CHÍNH KHỚP VỚI DB
     private Long id;
 
     // Lưu token dạng hash SHA-256 để tránh lộ raw token trong DB
@@ -29,6 +30,7 @@ public class RefreshToken {
     private LocalDateTime createdAt;
 
     @Column(name = "revoked", nullable = false)
+    @Builder.Default
     private boolean revoked = false;
 
     public boolean isExpired() {

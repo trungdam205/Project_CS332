@@ -1,15 +1,19 @@
 package com.trosmart.backend.entity;
 
+import com.trosmart.backend.entity.PostImage;
+import com.trosmart.backend.entity.PostRule;
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalDateTime;
+import java.util.List;
 
-/**
- * Stub entity — BE3 sẽ bổ sung đầy đủ fields.
- * Conversation cần FK tới Post nên khai báo tối thiểu ở đây.
- */
 @Entity
 @Table(name = "Post")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Post {
 
     @Id
@@ -17,8 +21,46 @@ public class Post {
     @Column(name = "post_id")
     private Long postId;
 
-    @Column(name = "title", nullable = false, length = 255)
+    @Column(name = "room_id", nullable = false)
+    private Long roomId;
+
+
+    @Column(nullable = false, length = 255)
     private String title;
 
-    // BE3 thêm các fields còn lại vào đây
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(nullable = false, length = 50)
+    private String status; // 'active', 'hidden', 'expired'
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<PostImage> images;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<PostRule> rules;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.publishedAt = LocalDateTime.now();
+        if (this.status == null) this.status = "active";
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }

@@ -63,10 +63,27 @@ public class GlobalExceptionHandler {
         return ApiResponse.fail(ex.getMessage());
     }
 
+    // --- 2 HÀM MỚI THÊM ĐÃ ĐƯỢC ĐƯA VÀO ĐÚNG VỊ TRÍ BÊN TRONG CLASS ---
+    @ExceptionHandler(org.hibernate.exception.ConstraintViolationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> handleConstraintViolation(org.hibernate.exception.ConstraintViolationException ex) {
+        log.error("Database constraint violation", ex);
+        return ApiResponse.fail("Dữ liệu không hợp lệ hoặc thiếu trường bắt buộc!");
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> handleRuntimeException(RuntimeException ex) {
+        log.error("Runtime logic error", ex);
+        return ApiResponse.fail(ex.getMessage());
+    }
+    // ----------------------------------------------------------------
+
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<Void> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);
         return ApiResponse.fail("Đã có lỗi xảy ra, vui lòng thử lại sau");
     }
-}
+} // Dấu đóng class duy nhất nằm ở cuối cùng
+

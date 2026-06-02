@@ -43,6 +43,7 @@ public class Notification {
     private String body;
 
     @Column(name = "is_read", nullable = false)
+    @Builder.Default
     private boolean read = false;
 
     @CreationTimestamp

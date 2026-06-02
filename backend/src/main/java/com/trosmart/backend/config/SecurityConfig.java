@@ -39,9 +39,13 @@ public class SecurityConfig {
                         .authenticationEntryPoint(jwtAuthEntryPoint) // ← thêm dòng này
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // Public endpoints
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers("/api/bills/**", "/api/contracts/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
+                        // Static file serving
                         .requestMatchers("/api/v1/properties/**").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
                         // Everything else requires auth

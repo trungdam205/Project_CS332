@@ -5,15 +5,19 @@ import com.trosmart.backend.repository.UserRepository;
 import com.trosmart.backend.util.JwtUtil;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.http.MediaType;
 
 import java.io.IOException;
 import java.util.List;
@@ -38,6 +42,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 Long userId = jwtUtil.getUserIdFromToken(token);
                 String role = jwtUtil.getRoleFromToken(token);
 
+                // Verify user vẫn còn active (chưa bị soft-delete)
                 User user = userRepository.findActiveById(userId).orElse(null);
 
                 if (user == null) {
