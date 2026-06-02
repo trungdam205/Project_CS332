@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "contracts")
+@Table(name = "Contracts")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -38,8 +38,7 @@ public class Contract {
     @Column(name = "deposit_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal depositAmount;
 
-    @Column(name = "rent_price_per_month", nullable = false, precision = 12, scale = 2)
-    private BigDecimal rentPricePerMonth;
+
 
     @Column(name = "e_signature_otp", length = 10)
     private String eSignatureOtp;

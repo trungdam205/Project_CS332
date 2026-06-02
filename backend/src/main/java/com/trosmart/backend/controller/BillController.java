@@ -1,6 +1,5 @@
 package com.trosmart.backend.controller;
 
-import com.trosmart.backend.dto.request.RecordRequest;
 import com.trosmart.backend.model.MonthlyBill;
 import com.trosmart.backend.service.BillService;
 import lombok.RequiredArgsConstructor;
@@ -14,11 +13,13 @@ public class BillController {
 
     private final BillService billService;
 
-    // 1. API Nhập chỉ số điện nước và tự động tạo hóa đơn tiền nhà tổng hợp
-    // URL: POST http://localhost:8080/api/bills/generate
-    @PostMapping("/generate")
-    public ResponseEntity<MonthlyBill> inputRecordAndGenerateBill(@RequestBody RecordRequest request) {
-        MonthlyBill bill = billService.inputRecordAndGenerateBill(request);
+    // URL: POST http://localhost:8080/api/bills/generate-from-record?roomId=2&month=5&year=2026
+    @PostMapping("/generate-from-record")
+    public ResponseEntity<MonthlyBill> generateBillFromRecord(
+            @RequestParam Long roomId,
+            @RequestParam Integer month,
+            @RequestParam Integer year) {
+        MonthlyBill bill = billService.generateBillFromRecord(roomId, month, year);
         return ResponseEntity.ok(bill);
     }
 }

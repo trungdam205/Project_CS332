@@ -8,12 +8,15 @@ import java.math.BigDecimal;
 @Setter
 public class RecordRequest {
     private Long roomId;
-    private Integer billingMonth; // Nhận tháng: 1, 2, 3...
-    private Integer billingYear;  // Nhận năm: 2026...
-    private BigDecimal elecOld;   // Đổi sang BigDecimal
-    private BigDecimal elecNew;   // Đổi sang BigDecimal
-    private BigDecimal waterOld;  // Đổi sang BigDecimal
-    private BigDecimal waterNew;  // Đổi sang BigDecimal
-    private BigDecimal appliedElecPrice;  // Đơn giá áp dụng tháng này (Giá dân biến động hoặc giá cố định)
-    private BigDecimal appliedWaterPrice; // Đơn giá nước áp dụng
+    private Integer billingMonth;
+    private Integer billingYear;
+    private BigDecimal elecOld;
+    private BigDecimal elecNew;
+    private BigDecimal waterOld;
+    private BigDecimal waterNew;
+    private BigDecimal appliedElecPrice;  // Đây là tiền 1 số điện (nếu có)
+    private BigDecimal appliedWaterPrice; // Đây là tiền 1 số nước
+
+    // THÊM TRƯỜNG NÀY VÀO LÀ XONG BON BON LUÔN:
+    private BigDecimal appliedNormalPrice; // Cục tiền điện giá dân chủ nhà nhập thẳng
 }

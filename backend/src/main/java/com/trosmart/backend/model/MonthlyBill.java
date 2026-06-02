@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "monthly_bills")
+@Table(name = "Monthly_Bill")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,9 +19,6 @@ public class MonthlyBill {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "bill_id")
     private Long billId;
-
-    @Column(name = "contract_id", nullable = false)
-    private Long contractId;
 
     @Column(name = "record_id", nullable = false)
     private Long recordId;
@@ -35,17 +32,14 @@ public class MonthlyBill {
     @Column(name = "elec_bill", nullable = false, precision = 12, scale = 2)
     private BigDecimal elecBill;
 
-    @Column(name = "elec_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal elecAmount;
-
     @Column(name = "water_bill", nullable = false, precision = 12, scale = 2)
     private BigDecimal waterBill;
 
-    @Column(name = "water_amount", nullable = false, precision = 12, scale = 2)
-    private BigDecimal waterAmount;
+    // Note: the DB table `Monthly_Bill` does not store elec_amount/water_amount separately -
+    // we compute usage from Record when generating the bill and persist only the monetary values.
 
     @Column(name = "amenity_bill", nullable = false, precision = 12, scale = 2)
-    private BigDecimal aminityBill; // Giữ nguyên typo aminity_bill theo sơ đồ DB nhóm bạn
+    private BigDecimal amenityBill;
 
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;

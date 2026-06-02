@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "posts")
+@Table(name = "Post")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,8 +22,6 @@ public class Post {
     @Column(name = "room_id", nullable = false)
     private Long roomId;
 
-    @Column(name = "posted_by", nullable = false)
-    private Long postedBy;
 
     @Column(nullable = false, length = 255)
     private String title;

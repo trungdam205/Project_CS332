@@ -6,10 +6,16 @@ spring:
     url: jdbc:mysql://localhost:3306/trosmart?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh
     username: root
     password: Duong2005@
-  jpa:
-    hibernate:
-      ddl-auto: update    show-sql: true
 
-jwt:
-  secret: trosmart-super-secret-key-256-bits-long-enough
-  expiration: 86400000
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+app:
+  jwt:
+    secret: trosmart-super-secret-key-256-bits-long-enough
+    expiration-ms: 86400000
