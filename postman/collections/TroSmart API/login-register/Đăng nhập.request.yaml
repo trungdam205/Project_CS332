@@ -1,0 +1,29 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/v1/auth/login"
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |
+    {
+      "email": "an1.owner@gmail.com",
+      "password": "TroSmart@2026"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      var json = pm.response.json();
+      var accessToken = (json.data && json.data.accessToken) || json.accessToken || '';
+      var refreshToken = (json.data && json.data.refreshToken) || json.refreshToken || '';
+      pm.collectionVariables.set('accessToken', accessToken);
+      pm.collectionVariables.set('refreshToken', refreshToken);
+      pm.test('Login successful', function() {
+        pm.response.to.have.status(200);
+      });
+      pm.test('accessToken saved', function() {
+        pm.expect(accessToken).to.not.be.empty;
+      });
+    language: text/javascript
+examples: .resources/Đăng nhập.resources/examples
+order: 3643330330464814

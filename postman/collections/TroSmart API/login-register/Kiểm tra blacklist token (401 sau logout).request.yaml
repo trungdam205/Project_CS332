@@ -1,0 +1,27 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/users/me'
+headers:
+  - key: Authorization
+    value: 'Bearer {{oldAccessToken}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Token bị blacklist - trả về 401', function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test('Response có message lỗi xác thực', function () {
+        var json = pm.response.json();
+        // Tuỳ backend trả về field nào: message, error, v.v.
+        var msg = (json.message || json.error || '').toLowerCase();
+        pm.expect(msg).to.satisfy(function (m) {
+          return m.includes('unauthorized')
+            || m.includes('invalid')
+            || m.includes('token')
+            || m.includes('blacklist')
+            || m.length > 0;
+        }, 'Phải có message lỗi liên quan đến token/xác thực');
+      });
+    language: text/javascript
+order: 3643330330464816

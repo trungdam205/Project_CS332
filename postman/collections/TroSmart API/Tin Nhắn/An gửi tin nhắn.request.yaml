@@ -1,0 +1,17 @@
+$kind: http-request
+name: An gửi tin nhắn
+method: POST
+url: "{{baseUrl}}/api/v1/conversations/5/messages"
+headers:
+  Content-Type: application/json
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIxMCIsImVtYWlsIjoia2hvYTEudGVuYW50QGdtYWlsLmNvbSIsInJvbGUiOiJ0ZW5hbnQiLCJpYXQiOjE3Nzk4NjkxMTcsImV4cCI6MTc3OTg3MDAxN30.eWORw2iKa45FHRS4jhQOpcsoRT507zEwC6RE_NDQaFELh0wcUsSHVRDarvh60OR4
+body:
+  type: json
+  content: |-
+    {
+      "content": "Còn em ơi! Em muốn đến xem không?"
+    }
+order: 4502928323656767

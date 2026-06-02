@@ -1,0 +1,31 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/v1/auth/login"
+name: Đăng nhập lần 1 (lưu refreshToken_1)
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "an.owner@gmail.com",
+      "password": "TroSmart@2026"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      var json = pm.response.json();
+      var accessToken = (json.data && json.data.accessToken) || json.accessToken || '';
+      var refreshToken = (json.data && json.data.refreshToken) || json.refreshToken || '';
+
+      pm.test('Đăng nhập lần 1 thành công', function () {
+          pm.response.to.have.status(200);
+          pm.expect(accessToken).to.not.be.empty;
+      });
+
+      // Lưu token lần 1
+      pm.collectionVariables.set('accessToken', accessToken);
+      pm.collectionVariables.set('refreshToken', refreshToken);
+      pm.collectionVariables.set('refreshToken_1', refreshToken);
+    language: text/javascript
+order: 28300243509

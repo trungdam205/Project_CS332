@@ -5,3 +5,6 @@ variables:
   accessToken: ""
   refreshToken: ""
   tenantAccessToken: ""
+  refreshToken_1: ""
+  refreshToken_2: ""
+  oldAccessToken: ""

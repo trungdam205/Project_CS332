@@ -1,0 +1,26 @@
+﻿$kind: http-request
+name: Phone sai format (400)
+method: PUT
+url: "{{baseUrl}}/api/v1/users/me"
+order: 4000
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{accessToken}}
+body:
+  type: json
+  content: |-
+    {
+      "phone": "012345"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", function () {
+        pm.response.to.have.status(400);
+      });
+      pm.test("Error message correct", function () {
+        const json = pm.response.json();
+        pm.expect(json.success).to.be.false;
+        pm.expect(json.message).to.include("Số điện thoại không hợp lệ");
+      });
+    language: text/javascript

@@ -77,7 +77,7 @@ public class UserController {
      *   3. Revoke tất cả refresh token
      */
     @DeleteMapping("/me")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+//    @ResponseStatus(HttpStatus.NO_CONTENT)
     public ApiResponse<Void> deleteAccount(@AuthenticationPrincipal User currentUser) {
         userService.softDelete(currentUser);
         return ApiResponse.ok("Tài khoản đã được xóa");

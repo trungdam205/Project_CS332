@@ -1,0 +1,20 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/users/me'
+name: 'Gọi API bằng accessToken cũ sau xoá (401)'
+headers:
+  - key: Authorization
+    value: 'Bearer {{oldAccessToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('accessToken cũ bị từ chối sau soft delete (401)', function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test('JwtAuthFilter check user active = false', function () {
+          var json = pm.response.json();
+          pm.expect(json.success).to.be.false;
+      });
+order: 2963995491435060

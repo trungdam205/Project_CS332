@@ -1,0 +1,52 @@
+$kind: http-request
+name: 'Lấy lịch sử tin nhắn'
+method: GET
+url: '{{baseUrl}}/api/v1/conversations/1/messages?page=0&size=20'
+auth:
+  type: bearer
+  credentials:
+    token: '{{tenantToken}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      var json = pm.response.json();
+
+      pm.test('Status 200 OK', function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Trả về danh sách tin nhắn', function () {
+        pm.expect(json).to.have.property('data');
+        var messages = json.data.content || json.data || [];
+        pm.expect(messages).to.be.an('array');
+      });
+
+      pm.test('Có ít nhất 2 tin nhắn', function () {
+        var messages = json.data.content || json.data || [];
+        pm.expect(messages.length).to.be.at.least(2);
+      });
+
+      pm.test('Sắp xếp cũ → mới (createdAt tăng dần)', function () {
+        var messages = json.data.content || json.data || [];
+        if (messages.length >= 2) {
+          for (var i = 1; i < messages.length; i++) {
+            var prev = new Date(messages[i - 1].createdAt).getTime();
+            var curr = new Date(messages[i].createdAt).getTime();
+            pm.expect(prev).to.be.at.most(curr);
+          }
+        }
+      });
+
+      pm.test('Tin nhắn của An đã được đánh dấu is_read = true', function () {
+        var messages = json.data.content || json.data || [];
+        var anMessages = messages.filter(function (m) {
+          return m.senderName === 'An' || m.senderId !== undefined;
+        });
+        anMessages.forEach(function (m) {
+          if (m.senderName === 'An') {
+            pm.expect(m.isRead).to.be.true;
+          }
+        });
+      });
+    language: text/javascript
+order: 66410972738061

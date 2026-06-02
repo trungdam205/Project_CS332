@@ -1,0 +1,16 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/users/me'
+name: 'Gọi API không có token (401)'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status là 401 Unauthorized', function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test('Response trả về lỗi xác thực', function () {
+          var json = pm.response.json();
+          pm.expect(json.success).to.be.false;
+      });

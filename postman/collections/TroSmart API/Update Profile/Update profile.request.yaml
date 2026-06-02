@@ -1,0 +1,27 @@
+$kind: http-request
+method: PUT
+url: '{{baseUrl}}/api/v1/users/me'
+name: Update profile
+headers:
+  - key: Authorization
+    value: 'Bearer {{accessToken}}'
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Nguyễn Test Đã Sửa",
+      "phone": "0911000999",
+      "cccdNumber": "012345678901"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Tên đã cập nhật', function () {
+          var json = pm.response.json();
+          pm.expect(json.data.fullName).to.eql('Nguyễn Test Đã Sửa');
+          pm.expect(json.data.phone).to.eql('0911000999');
+      });
+order: 1779937688729

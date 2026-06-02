@@ -1,0 +1,17 @@
+$kind: http-request
+name: Đăng ký
+method: POST
+url: "{{baseUrl}}/api/v1/auth/register"
+order: 1779935046766
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "khoa1.tenant@gmail.com",
+      "password": "TroSmart@2026",
+      "fullName": "Nguyễn Test",
+      "phone": "0912345004",
+      "role": "tenant"
+    }

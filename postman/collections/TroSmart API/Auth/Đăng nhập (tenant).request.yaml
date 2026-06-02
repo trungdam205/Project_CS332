@@ -1,0 +1,32 @@
+$kind: http-request
+name: Đăng nhập (tenant)
+method: POST
+url: "{{baseUrl}}/api/v1/auth/login"
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    
+    {
+      "email": "khoa1.tenant@gmail.com",
+      "password": "TroSmart@2026"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiI4IiwiZW1haWwiOiJ0ZXN0QGdtYWlsLmNvbSIsInJvbGUiOiJvd25lciIsImlhdCI6MTc3OTgwMDIyMSwiZXhwIjoxNzc5ODAxMTIxfQ.FXl2d9Mcw5tMoEtquWa4_9zf7UCZoY78VNSx9ycoMpHUv3LSBoMCa85n7VyaeK_V
+scripts:
+  - type: afterResponse
+    code: |-
+      var json = pm.response.json();
+      var tenantAccessToken = (json.data && json.data.accessToken) || json.accessToken || '';
+      pm.collectionVariables.set('tenantAccessToken', tenantAccessToken);
+      pm.test('Tenant login successful', function() {
+        pm.response.to.have.status(200);
+      });
+      pm.test('tenantAccessToken saved', function() {
+        pm.expect(tenantAccessToken).to.not.be.empty;
+      });
+    language: text/javascript
+order: 1122410982715934

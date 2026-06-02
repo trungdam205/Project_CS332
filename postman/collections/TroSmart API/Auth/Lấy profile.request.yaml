@@ -1,0 +1,7 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/users/me'
+headers:
+  - key: Authorization
+    value: 'Bearer {{accessToken}}'
+order: 2296321445909921

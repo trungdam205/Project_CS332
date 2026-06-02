@@ -1,0 +1,27 @@
+$kind: http-request
+method: DELETE
+url: '{{baseUrl}}/api/v1/users/me'
+name: 'Soft delete tài khoản'
+headers:
+  - key: Authorization
+    value: 'Bearer {{accessToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Soft delete thành công (200)', function () {
+          pm.response.to.have.status(200);
+          var json = pm.response.json();
+          pm.expect(json.success).to.be.true;
+      });
+
+      // Lưu lại accessToken cũ để test blacklist sau khi xóa
+      var oldToken = pm.collectionVariables.get('accessToken');
+      pm.collectionVariables.set('oldAccessToken', oldToken);
+
+      // Xoá token hiện tại
+      if (pm.response.code === 200) {
+          pm.collectionVariables.set('accessToken', '');
+          pm.collectionVariables.set('refreshToken', '');
+      }
+order: 1779938018642

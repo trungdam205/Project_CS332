@@ -1,0 +1,29 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/v1/auth/register"
+name: Đăng ký lại bằng email cũ (201 Created)
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "an.owner@gmail.com",
+      "password": "TroSmart@2026",
+      "fullName": "Nguyễn Test Mới",
+      "phone": "0912345002",
+      "role": "tenant"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Đăng ký lại thành công sau soft delete (201)', function () {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test('Không bị duplicate email (email đã obfuscate)', function () {
+          var json = pm.response.json();
+          pm.expect(json.success).to.be.true;
+      });
+    language: text/javascript
+order: 3652827173665661

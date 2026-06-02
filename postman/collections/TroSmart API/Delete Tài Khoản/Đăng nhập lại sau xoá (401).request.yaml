@@ -1,0 +1,26 @@
+$kind: http-request
+method: POST
+url: "{{baseUrl}}/api/v1/auth/login"
+name: Đăng nhập lại sau xoá (401)
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "an.owner@gmail.com",
+      "password": "TroSmart@2026"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Đăng nhập bị từ chối sau soft delete (401)', function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test('Thông báo lỗi đúng', function () {
+          var json = pm.response.json();
+          pm.expect(json.message).to.include('Email hoặc mật khẩu không đúng');
+      });
+    language: text/javascript
+order: 1512972707348243
