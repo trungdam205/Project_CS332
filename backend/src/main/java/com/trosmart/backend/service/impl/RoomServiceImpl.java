@@ -37,18 +37,29 @@ public class RoomServiceImpl implements RoomService {
         this.amenityRepository = amenityRepository;
         this.roomAmenityRepository = roomAmenityRepository;
     }
-
     @Override
-    public List<RoomResponse> searchRooms(String district, Long minPrice, Long maxPrice, String status, String type) {
-        List<Room> allRooms = roomRepository.findAll();
+    public List<RoomResponse> searchRooms(String district, String ward, String street, Long minPrice, Long maxPrice, String status, String type, List<Long> amenityIds) {
 
-        return allRooms.stream()
-                .filter(room -> room.getDeletedAt() == null) // chỉ lấy phòng chưa bị xóa mềm
-                .filter(room -> status == null || room.getStatus().name().equalsIgnoreCase(status))
-                .filter(room -> minPrice == null || room.getBasePrice().longValue() >= minPrice)
-                .filter(room -> maxPrice == null || room.getBasePrice().longValue() <= maxPrice)
-                .filter(room -> district == null || room.getProperty().getDistrict().toLowerCase().contains(district.toLowerCase()))
-                .filter(room -> type == null || (room.getProperty() != null && room.getProperty().getType().toString().toLowerCase().contains(type.toLowerCase())))                .map(RoomResponse::fromEntity)
+        // 1. Chuyển đổi trạng thái String sang Enum chữ thường
+        com.trosmart.backend.entity.RoomStatus roomStatusEnum = null;
+        if (status != null && !status.trim().isEmpty()) {
+            try {
+                roomStatusEnum = com.trosmart.backend.entity.RoomStatus.valueOf(status.toLowerCase().trim());
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException("Trạng thái tìm kiếm không hợp lệ: " + status);
+            }
+        }
+
+        // 2. Tính toán số lượng tiện ích cần lọc
+        Long amenityCount = (amenityIds != null) ? (long) amenityIds.size() : 0L;
+        List<Long> finalAmenityIds = (amenityCount > 0) ? amenityIds : null;
+
+        // 3. 🔥 BẮT BUỘC PHẢI GỌI HÀM NÀY ĐỂ ĐẨY XUỐNG DB XỬ LÝ
+        List<Room> rooms = roomRepository.searchRooms(district, ward, street, minPrice, maxPrice, roomStatusEnum, type, finalAmenityIds, amenityCount);
+
+        // 4. Map sang DTO
+        return rooms.stream()
+                .map(RoomResponse::fromEntity)
                 .collect(Collectors.toList());
     }
 
@@ -223,11 +234,11 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + id));
 
         try {
-            RoomStatus status = RoomStatus.valueOf(newStatus.toUpperCase());
+            RoomStatus status = RoomStatus.valueOf(newStatus.toString());
             room.setStatus(status);
             roomRepository.save(room);
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Trạng thái phòng không hợp lệ: " + newStatus + ". Các trạng thái hợp lệ: available, rented, maintenance");
+            throw new RuntimeException("Trạng thái phòng không hợp lệ: " + newStatus + ". Các trạng thái hợp lệ: available, unavailable");
         }
     }
 
@@ -242,7 +253,7 @@ public class RoomServiceImpl implements RoomService {
         roomAmenityRepository.deleteByRoomIdAndAmenityId(roomId, amenityId);
         roomAmenityRepository.flush();
 
-        // 3. Đồng bộ lại trên RAM để JSON trả về ngay lúc đó sạch sẽ
+        // 3. Đồng bộ lại trên RAM để JSOsN trả về ngay lúc đó sạch sẽ
         if (room.getRoomAmenities() != null) {
             room.getRoomAmenities().removeIf(ra -> ra.getAmenity().getAmenityId().equals(amenityId));
         }

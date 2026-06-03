@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/rooms")
 public class RoomController {
@@ -23,12 +25,14 @@ public class RoomController {
     @GetMapping("/search")
     public ResponseEntity<?> searchRooms(
             @RequestParam(required = false) String district,
+            @RequestParam(required = false) String ward,
+            @RequestParam(required = false) String street,
             @RequestParam(required = false) Long minPrice,
             @RequestParam(required = false) Long maxPrice,
             @RequestParam(required = false, defaultValue = "available") String status,
-            @RequestParam(required = false) String type) {
-
-        return ResponseEntity.ok(roomService.searchRooms(district, minPrice, maxPrice, status, type));
+            @RequestParam(required = false) String type,
+            @RequestParam(value = "amenityId", required = false) List<Long> amenityIds) {
+        return ResponseEntity.ok(roomService.searchRooms(district, ward, street, minPrice, maxPrice, status, type, amenityIds));
     }
 
     // 2. API Lấy danh sách phòng thuộc về 1 Khu trọ cụ thể (Dành cho Chủ trọ)

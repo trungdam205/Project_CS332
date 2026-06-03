@@ -7,7 +7,7 @@ import com.trosmart.backend.dto.response.RoomResponse;
 import java.util.List;
 
 public interface RoomService {
-    List<RoomResponse> searchRooms(String district, Long minPrice, Long maxPrice, String status, String type);
+    List<RoomResponse> searchRooms(String district, String ward, String street, Long minPrice, Long maxPrice, String status, String type, List<Long> amenityIds);
     List<RoomResponse> getRoomsByPropertyId(Long propertyId);
     RoomResponse getRoomById(Long id);
     List<?> getAmenitiesByRoomId(Long roomId);
