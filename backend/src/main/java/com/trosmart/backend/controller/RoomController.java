@@ -94,5 +94,13 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getAmenitiesByRoomId(id));
     }
 
+    // API Cập nhật/Thêm tiện ích hàng loạt (Hỗ trợ 1 hoặc nhiều tiện ích cùng lúc)
+    @PostMapping("/property/{propertyId}/amenities/bulk")
+    public ResponseEntity<?> addAmenitiesToAllRooms(
+            @PathVariable Long propertyId,
+            @RequestBody List<com.trosmart.backend.dto.request.RoomAmenityPatchRequest> requests) {
 
+        int affectedRooms = roomService.addAmenitiesToAllRoomsInProperty(propertyId, requests);
+        return ResponseEntity.ok("Đã áp dụng thành công tiện ích cho " + affectedRooms + " phòng trong khu trọ!");
+    }
 }

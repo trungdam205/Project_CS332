@@ -1,5 +1,6 @@
 package com.trosmart.backend.dto.request;
 
+import com.trosmart.backend.entity.ElecKind;
 import com.trosmart.backend.entity.PropertyType;
 import java.math.BigDecimal;
 
@@ -14,6 +15,10 @@ public class PropertyCreateRequest {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private PropertyType type;
+    private BigDecimal basePrice;
+    private BigDecimal waterPriceM3;
+    private com.trosmart.backend.entity.ElecKind elecKind;
+    private BigDecimal elecPriceKwh;
 
     public Long getOwnerId() {return ownerId;}
     public void setOwnerId(Long ownerId) {this.ownerId = ownerId;}
@@ -33,4 +38,36 @@ public class PropertyCreateRequest {
     public void setLongitude(BigDecimal longitude) { this.longitude = longitude; }
     public PropertyType getType() { return type; }
     public void setType(PropertyType type) { this.type = type; }
+
+    public BigDecimal getBasePrice() {
+        return basePrice;
+    }
+
+    public void setBasePrice(BigDecimal basePrice) {
+        this.basePrice = basePrice;
+    }
+
+    public BigDecimal getElecPriceKwh() {
+        return elecPriceKwh;
+    }
+
+    public void setElecPriceKwh(BigDecimal elecPriceKwh) {
+        this.elecPriceKwh = elecPriceKwh;
+    }
+
+    public ElecKind getElecKind() {
+        return elecKind;
+    }
+
+    public void setElecKind(ElecKind elecKind) {
+        this.elecKind = elecKind;
+    }
+
+    public BigDecimal getWaterPriceM3() {
+        return waterPriceM3;
+    }
+
+    public void setWaterPriceM3(BigDecimal waterPriceM3) {
+        this.waterPriceM3 = waterPriceM3;
+    }
 }

@@ -4,6 +4,8 @@ import com.trosmart.backend.dto.request.RoomAmenityPatchRequest;
 import com.trosmart.backend.dto.request.RoomCreateRequest;
 import com.trosmart.backend.dto.request.RoomUpdateRequest;
 import com.trosmart.backend.dto.response.RoomResponse;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface RoomService {
@@ -18,4 +20,4 @@ public interface RoomService {
     void updateRoomStatus(Long id, String newStatus);
     void deleteRoomSoft(Long roomId);
     void deletePropertySoft(Long propertyId);
-}
+    int addAmenitiesToAllRoomsInProperty(Long propertyId, List<com.trosmart.backend.dto.request.RoomAmenityPatchRequest> requests);}

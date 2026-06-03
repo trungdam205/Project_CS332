@@ -64,6 +64,10 @@ public class PropertyServiceImpl implements PropertyService {
         property.setDistrict(request.getDistrict());
         property.setCity(request.getCity());
         property.setType(request.getType());
+        property.setBasePrice(request.getBasePrice());
+        property.setWaterPriceM3(request.getWaterPriceM3());
+        property.setElecKind(request.getElecKind());
+        property.setElecPriceKwh(request.getElecPriceKwh());
 
         Property savedProperty = propertyRepository.save(property);
         return PropertyResponse.fromEntity(savedProperty);
@@ -82,6 +86,10 @@ public class PropertyServiceImpl implements PropertyService {
 
         property.setName(request.getName());
         property.setType(request.getType());
+        property.setBasePrice(request.getBasePrice());
+        property.setWaterPriceM3(request.getWaterPriceM3());
+        property.setElecKind(request.getElecKind());
+        property.setElecPriceKwh(request.getElecPriceKwh());
 
         Property updatedProperty = propertyRepository.save(property);
         return PropertyResponse.fromEntity(updatedProperty);
