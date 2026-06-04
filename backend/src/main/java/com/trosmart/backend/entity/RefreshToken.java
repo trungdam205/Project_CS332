@@ -12,7 +12,7 @@ public class RefreshToken {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "refresh_token_id") // <-- ĐỊNH NGHĨA RÕ TÊN CỘT KHÓA CHÍNH KHỚP VỚI DB
+    @Column(name = "id")
     private Long id;
 
     // Lưu token dạng hash SHA-256 để tránh lộ raw token trong DB
