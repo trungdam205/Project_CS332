@@ -10,26 +10,26 @@ SET NAMES utf8mb4;
 -- ─────────────────────────────────────────────────────────────
 -- 0. LÀM SẠCH DATABASE (Tránh lỗi Duplicate ID)
 -- ─────────────────────────────────────────────────────────────
-TRUNCATE TABLE `Notification`;
-TRUNCATE TABLE `Message`;
-TRUNCATE TABLE `Conversation`;
-TRUNCATE TABLE `Monthly_Bill`;
-TRUNCATE TABLE `Record`;
-TRUNCATE TABLE `Contracts`;
-TRUNCATE TABLE `Post_Rule`;
-TRUNCATE TABLE `Post_Image`;
-TRUNCATE TABLE `Post`;
-TRUNCATE TABLE `ROOM_AMENITY`;
-TRUNCATE TABLE `Amenity`;
-TRUNCATE TABLE `Room`;
-TRUNCATE TABLE `Properties`;
-TRUNCATE TABLE `User`;
-TRUNCATE TABLE `Role`;
+TRUNCATE TABLE `notification`;
+TRUNCATE TABLE `message`;
+TRUNCATE TABLE `conversation`;
+TRUNCATE TABLE `monthly_bill`;
+TRUNCATE TABLE `record`;
+TRUNCATE TABLE `contracts`;
+TRUNCATE TABLE `post_rule`;
+TRUNCATE TABLE `post_image`;
+TRUNCATE TABLE `post`;
+TRUNCATE TABLE `room_amenity`;
+TRUNCATE TABLE `amenity`;
+TRUNCATE TABLE `room`;
+TRUNCATE TABLE `properties`;
+TRUNCATE TABLE `user`;
+TRUNCATE TABLE `role`;
 
 -- ─────────────────────────────────────────────────────────────
 -- 1. ROLE
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `Role` (`role_id`, `name`, `description`) VALUES
+INSERT INTO `role` (`role_id`, `name`, `description`) VALUES
     (1, 'admin',  'System administrator'),
     (2, 'owner',  'Property owner / landlord'),
     (3, 'tenant', 'Room tenant');
@@ -45,7 +45,7 @@ INSERT INTO `Role` (`role_id`, `name`, `description`) VALUES
 --    user_id 7  : Vũ Thị Mai      (tenant - không có hợp đồng, đang tìm phòng)
 -- ─────────────────────────────────────────────────────────────
 
-INSERT INTO `User`
+INSERT INTO `user`
     (`user_id`, `email`, `password_hash`, `full_name`, `phone`, `role_id`,
      `avatar_url`, `cccd_number`, `qr_code_url`, `created_at`)
 VALUES
@@ -111,7 +111,7 @@ VALUES
 -- ─────────────────────────────────────────────────────────────
 -- 3. PROPERTIES
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `Properties`
+INSERT INTO `properties`
     (`property_id`, `owner_id`, `name`, `street`, `ward`, `district`, `city`,
      `latitude`, `longitude`, `type`, `is_active`, `created_at`)
 VALUES
@@ -139,7 +139,7 @@ VALUES
 -- ─────────────────────────────────────────────────────────────
 -- 4. ROOM
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `Room`
+INSERT INTO `room`
     (`room_id`, `property_id`, `room_number`, `area_sqm`, `max_capacity`,
      `base_price`, `elec_price_kwh`, `water_price_m3`, `elec_kind`, `status`, `created_at`)
 VALUES
@@ -159,7 +159,7 @@ VALUES
 -- ─────────────────────────────────────────────────────────────
 -- 5. AMENITY
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `Amenity` (`amenity_id`, `name`, `icon`) VALUES
+INSERT INTO `amenity` (`amenity_id`, `name`, `icon`) VALUES
 (1,  'Điều hòa',            'ac_unit'),
 (2,  'Máy nước nóng',       'hot_tub'),
 (3,  'Tủ lạnh',             'kitchen'),
@@ -176,7 +176,7 @@ INSERT INTO `Amenity` (`amenity_id`, `name`, `icon`) VALUES
 -- ─────────────────────────────────────────────────────────────
 -- 6. ROOM_AMENITY
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `ROOM_AMENITY` (`room_id`, `amenity_id`, `monthly_fee`) VALUES
+INSERT INTO `room_amenity` (`room_id`, `amenity_id`, `monthly_fee`) VALUES
 -- room 101 (available)
 (1, 1, 0),
 (1, 2, 0),
@@ -244,7 +244,7 @@ INSERT INTO `ROOM_AMENITY` (`room_id`, `amenity_id`, `monthly_fee`) VALUES
 -- ─────────────────────────────────────────────────────────────
 -- 7. POST
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `Post`
+INSERT INTO `post`
     (`post_id`, `room_id`, `title`, `description`, `status`, `published_at`, `expires_at`, `created_at`)
 VALUES
 (1, 1,
