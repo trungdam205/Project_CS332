@@ -47,14 +47,14 @@ INSERT INTO `role` (`role_id`, `name`, `description`) VALUES
 
 INSERT INTO `user`
     (`user_id`, `email`, `password_hash`, `full_name`, `phone`, `role_id`,
-     `avatar_url`, `cccd_number`, `qr_code_url`, `created_at`)
+     `avatar_url`, `cccd_number`, `qr_code_url`, `created_at`, `updated_at`)
 VALUES
 (1,
  'admin@trosmart.vn',
  '$2a$10$333njc8N8m1B08gY/CvnZODaJMAvitu.VmQZ0F2NYVkeUb5Q5V58m', -- TroSmart@2026
  'TroSmart Admin', '0900000000', 1,
  NULL, NULL, NULL,
- '2026-01-01 00:00:00'),
+ '2026-01-01 00:00:00', '2026-01-01 00:00:00'),
 
 (2,
  'an.owner@gmail.com',
@@ -63,7 +63,7 @@ VALUES
  '/uploads/avatars/owner_an.jpg',
  '001085012345',
  '/uploads/qr/owner_an_qr.png',
- '2026-01-05 08:00:00'),
+ '2026-01-05 08:00:00', '2026-01-05 08:00:00'),
 
 (3,
  'binh.owner@gmail.com',
@@ -72,7 +72,7 @@ VALUES
  '/uploads/avatars/owner_binh.jpg',
  '001085023456',
  '/uploads/qr/owner_binh_qr.png',
- '2026-01-10 09:00:00'),
+ '2026-01-10 09:00:00', '2026-01-10 09:00:00'),
 
 (4,
  'khoa.tenant@gmail.com', -- ĐÃ FIX: Thêm email thực tế thay vì để trống
@@ -81,7 +81,7 @@ VALUES
  '/uploads/avatars/tenant_khoa.jpg',
  '001085034567',
  NULL,
- '2026-01-15 10:00:00'),
+ '2026-01-15 10:00:00', '2026-01-15 10:00:00'),
 
 (5,
  'lan.tenant@gmail.com',
@@ -90,7 +90,7 @@ VALUES
  '/uploads/avatars/tenant_lan.jpg',
  '001085045678',
  NULL,
- '2026-02-01 11:00:00'),
+ '2026-02-01 11:00:00', '2026-02-01 11:00:00'),
 
 (6,
  'duc.tenant@gmail.com',
@@ -99,14 +99,14 @@ VALUES
  NULL,
  '001085056789',
  NULL,
- '2026-03-01 12:00:00'),
+ '2026-03-01 12:00:00', '2026-03-01 12:00:00'),
 
 (7,
  'mai.tenant@gmail.com',
  '$2a$10$333njc8N8m1B08gY/CvnZODaJMAvitu.VmQZ0F2NYVkeUb5Q5V58m',
  'Vũ Thị Mai', '0967890123', 3,
  NULL, NULL, NULL,
- '2026-04-01 13:00:00');
+ '2026-04-01 13:00:00', '2026-04-01 13:00:00');
 
 -- ─────────────────────────────────────────────────────────────
 -- 3. PROPERTIES
