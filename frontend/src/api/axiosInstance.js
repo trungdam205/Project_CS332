@@ -1,14 +1,14 @@
 import axios from 'axios'
 
+const baseURL = import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app'
+
 const api = axios.create({
   // Nếu không nhận biến môi trường, lấy luôn link Backend thật
-  baseURL: import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app',
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
   },
 })
-
-export default api;
 
 // ===== Request Interceptor: Tự động đính kèm JWT Token =====
 api.interceptors.request.use(
@@ -71,7 +71,7 @@ api.interceptors.response.use(
       }
 
       try {
-        const { data } = await axios.post('/api/v1/auth/refresh', {
+        const { data } = await axios.post(`${baseURL}/api/v1/auth/refresh`, {
           refreshToken,
         })
 
