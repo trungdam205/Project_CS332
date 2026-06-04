@@ -28,13 +28,13 @@ public class ContractService {
         Long tenantId = request.getTenantId();
 
         Integer roomExists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(1) FROM `Room` WHERE room_id = ?", Integer.class, roomId);
+                "SELECT COUNT(1) FROM `room` WHERE room_id = ?", Integer.class, roomId);
         if (roomExists == null || roomExists == 0) {
             throw new RuntimeException("Phòng (room_id=" + roomId + ") không tồn tại. Vui lòng kiểm tra roomId trong request.");
         }
 
         Integer tenantExists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(1) FROM `User` WHERE user_id = ?", Integer.class, tenantId);
+                "SELECT COUNT(1) FROM `user` WHERE user_id = ?", Integer.class, tenantId);
         if (tenantExists == null || tenantExists == 0) {
             throw new RuntimeException("Người thuê (tenantId=" + tenantId + ") không tồn tại. Vui lòng kiểm tra tenantId trong request.");
         }
@@ -82,7 +82,7 @@ public class ContractService {
         postRepository.hidePostByRoomId(contract.getRoomId());
 
         // Cập nhật trạng thái phòng thành 'unavailable' (Đã thuê)
-        jdbcTemplate.update("UPDATE `Room` SET status = 'unavailable' WHERE room_id = ?", contract.getRoomId());
+        jdbcTemplate.update("UPDATE `room` SET status = 'unavailable' WHERE room_id = ?", contract.getRoomId());
 
         return "Ký hợp đồng thành công! Phòng đã được thuê, tin đăng tìm phòng đã tự động ẩn.";
     }
