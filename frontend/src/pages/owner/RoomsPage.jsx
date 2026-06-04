@@ -187,36 +187,15 @@ export default function RoomsPage() {
         </button>
       </div>
 
-      {/* Property Info Header Card or Selector */}
-      {selectedProperty ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-surface-100 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary-50 text-primary-600">
-                {PROPERTY_TYPE_LABELS[selectedProperty.type] || selectedProperty.type}
-              </span>
-              <h2 className="text-lg font-bold text-surface-900">{selectedProperty.name}</h2>
-            </div>
-            <p className="text-sm text-surface-500 flex items-center gap-1.5">
-              <MapPin size={14} className="shrink-0 text-surface-400" />
-              {selectedProperty.street}, {selectedProperty.ward}, {selectedProperty.district}, {selectedProperty.city}
-            </p>
-          </div>
-          <Link
-            to="/owner/properties"
-            className="shrink-0 inline-flex items-center justify-center px-4 py-2 border border-surface-200 text-sm font-medium rounded-xl text-surface-700 hover:bg-surface-50 transition-colors"
-          >
-            Quay lại khu trọ
-          </Link>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-surface-100 p-4">
-          <label className="block text-sm font-medium text-surface-700 mb-2">Chọn khu trọ</label>
-          <div className="relative">
+      {/* Property Selector & Info Card */}
+      <div className="bg-white rounded-2xl shadow-sm border border-surface-100 p-5 flex flex-col md:flex-row md:items-center justify-between gap-5 animate-fade-in">
+        <div className="flex-1 min-w-0 space-y-2">
+          <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wider">Khu trọ đang chọn</label>
+          <div className="relative max-w-md">
             <select
               value={selectedPropertyId}
               onChange={(e) => setSelectedPropertyId(e.target.value)}
-              className="w-full appearance-none px-3.5 py-2.5 pr-10 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white transition-shadow"
+              className="w-full appearance-none px-3.5 py-2.5 pr-10 border border-surface-200 rounded-xl text-sm font-semibold text-surface-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-surface-50 transition-shadow cursor-pointer"
             >
               <option value="">-- Chọn khu trọ --</option>
               {properties.map((p) => (
@@ -228,7 +207,22 @@ export default function RoomsPage() {
             <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
           </div>
         </div>
-      )}
+
+        {selectedProperty && (
+          <div className="border-t md:border-t-0 md:border-l border-surface-100 pt-4 md:pt-0 md:pl-6 flex-1 min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-primary-50 text-primary-600">
+                {PROPERTY_TYPE_LABELS[selectedProperty.type] || selectedProperty.type}
+              </span>
+              <span className="text-xs text-surface-400 font-medium">Số phòng: {rooms.length}</span>
+            </div>
+            <p className="text-sm text-surface-500 flex items-center gap-1.5 truncate">
+              <MapPin size={14} className="shrink-0 text-surface-400" />
+              {selectedProperty.street}, {selectedProperty.ward}, {selectedProperty.district}, {selectedProperty.city}
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Error */}
       {error && (
