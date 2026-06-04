@@ -1,12 +1,14 @@
 import axios from 'axios'
 
-// Tạo Axios instance với base config
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '',  // Cấu hình linh hoạt URL API (Vite dùng VITE_API_URL)
+  // Nếu không nhận biến môi trường, lấy luôn link Backend thật
+  baseURL: import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app',
   headers: {
     'Content-Type': 'application/json',
   },
 })
+
+export default api;
 
 // ===== Request Interceptor: Tự động đính kèm JWT Token =====
 api.interceptors.request.use(
