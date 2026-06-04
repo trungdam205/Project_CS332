@@ -31,7 +31,12 @@ public class ConversationController {
     public ApiResponse<ConversationDto> getOrCreate(
             @AuthenticationPrincipal User currentUser,
             @Valid @RequestBody CreateConversation req) {
-        return ApiResponse.ok(chatService.getOrCreate(currentUser, req));
+        try {
+            return ApiResponse.ok(chatService.getOrCreate(currentUser, req));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Nếu có lỗi trùng lặp do concurrent request, retry một lần để lấy cuộc hội thoại đã được transaction kia tạo/cập nhật
+            return ApiResponse.ok(chatService.getOrCreate(currentUser, req));
+        }
     }
 
     /**

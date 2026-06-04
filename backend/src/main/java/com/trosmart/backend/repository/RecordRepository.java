@@ -10,4 +10,7 @@ import java.util.Optional;
 public interface RecordRepository extends JpaRepository<Record, Long> {
     // Tìm bản ghi số điện nước của phòng dựa theo tháng và năm tách rời
     Optional<Record> findByRoomIdAndBillingMonthAndBillingYear(Long roomId, Integer billingMonth, Integer billingYear);
-}
+
+    // Tìm bản ghi số điện nước mới nhất của phòng
+    Optional<Record> findFirstByRoomIdOrderByBillingYearDescBillingMonthDesc(Long roomId);
+}

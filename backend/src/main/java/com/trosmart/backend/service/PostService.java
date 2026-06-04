@@ -38,6 +38,11 @@ public class PostService {
         return postRepository.findByStatus(status);
     }
 
+    // Get all posts
+    public List<Post> getAllPosts() {
+        return postRepository.findAll();
+    }
+
     // Get post by ID
     public Optional<Post> getPostById(Long postId) {
         return postRepository.findById(postId);

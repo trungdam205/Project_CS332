@@ -1,5 +1,5 @@
 package com.trosmart.backend.entity;
 
 public enum ElecKind {
-    residental, business
+    elec_normal, elec_service, residental, business
 }

@@ -223,11 +223,11 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + id));
 
         try {
-            RoomStatus status = RoomStatus.valueOf(newStatus.toUpperCase());
+            RoomStatus status = RoomStatus.valueOf(newStatus.toLowerCase());
             room.setStatus(status);
             roomRepository.save(room);
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Trạng thái phòng không hợp lệ: " + newStatus + ". Các trạng thái hợp lệ: available, rented, maintenance");
+            throw new RuntimeException("Trạng thái phòng không hợp lệ: " + newStatus + ". Các trạng thái hợp lệ: available, unavailable");
         }
     }
 

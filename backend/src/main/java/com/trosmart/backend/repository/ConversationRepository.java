@@ -13,16 +13,15 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 
     /**
      * Tìm conversation đã tồn tại giữa 2 user cho 1 post cụ thể.
-     * user_a luôn là MIN id, user_b luôn là MAX id (đảm bảo bởi service).
      */
     @Query("""
         SELECT c FROM Conversation c
-        WHERE c.userA = :userA AND c.userB = :userB
+        WHERE c.userA.userId = :userAId AND c.userB.userId = :userBId
           AND c.post.postId = :postId
     """)
     Optional<Conversation> findByUsersAndPost(
-            @Param("userA") User userA,
-            @Param("userB") User userB,
+            @Param("userAId") Long userAId,
+            @Param("userBId") Long userBId,
             @Param("postId") Long postId);
 
     /**
@@ -30,10 +29,21 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
      */
     @Query("""
         SELECT c FROM Conversation c
-        WHERE c.userA = :userA AND c.userB = :userB
+        WHERE c.userA.userId = :userAId AND c.userB.userId = :userBId
           AND c.post IS NULL
     """)
-    Optional<Conversation> findByUsersNoPost(
+    List<Conversation> findByUsersNoPost(
+            @Param("userAId") Long userAId,
+            @Param("userBId") Long userBId);
+
+    /**
+     * Tìm bất kỳ conversation nào giữa 2 user.
+     */
+    @Query("""
+        SELECT c FROM Conversation c
+        WHERE c.userA = :userA AND c.userB = :userB
+    """)
+    List<Conversation> findByUsers(
             @Param("userA") User userA,
             @Param("userB") User userB);
 

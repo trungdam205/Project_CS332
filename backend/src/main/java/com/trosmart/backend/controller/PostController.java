@@ -34,10 +34,10 @@ public class PostController {
     @GetMapping
     public ResponseEntity<List<Post>> getAllPosts(@RequestParam(required = false) String status) {
         List<Post> posts;
-        if (status != null && !status.isEmpty()) {
+        if (status != null && !status.isEmpty() && !status.equalsIgnoreCase("all")) {
             posts = postService.getAllPostsByStatus(status);
         } else {
-            posts = postService.getAllPostsByStatus("active");
+            posts = postService.getAllPosts();
         }
         return ResponseEntity.ok(posts);
     }

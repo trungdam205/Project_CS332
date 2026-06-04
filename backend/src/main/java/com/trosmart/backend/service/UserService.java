@@ -115,4 +115,11 @@ public class UserService {
         userRepository.save(currentUser);
         log.info("User {} soft-deleted at {}", id, currentUser.getDeletedAt());
     }
+
+    public UserResponse getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
+        return UserResponse.from(user);
+    }
 }
+

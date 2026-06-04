@@ -52,7 +52,7 @@ public class UserController {
     @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<UserResponse> uploadAvatar(
             @AuthenticationPrincipal User currentUser,
-            @RequestPart("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file) throws IOException {
         return ApiResponse.ok("Upload avatar thành công", userService.uploadAvatar(currentUser, file));
     }
 
@@ -65,7 +65,7 @@ public class UserController {
     @PreAuthorize("hasRole('OWNER') or hasRole('ADMIN')")
     public ApiResponse<UserResponse> uploadQrCode(
             @AuthenticationPrincipal User currentUser,
-            @RequestPart("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file) throws IOException {
         return ApiResponse.ok("Upload QR code thành công", userService.uploadQrCode(currentUser, file));
     }
 
@@ -83,4 +83,14 @@ public class UserController {
         userService.softDelete(currentUser);
         return ApiResponse.ok("Tài khoản đã được xóa");
     }
+
+    /**
+     * GET /api/v1/users/{id}
+     * Lấy thông tin công khai của một user bất kỳ (tên, avatar, qr code...)
+     */
+    @GetMapping("/{id}")
+    public ApiResponse<UserResponse> getUserById(@PathVariable Long id) {
+        return ApiResponse.ok(userService.getUserById(id));
+    }
 }
+

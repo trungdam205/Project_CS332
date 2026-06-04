@@ -48,6 +48,6 @@ public class Record {
     @Column(name = "water_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal waterAmount;
 
-    @Column(name = "applied_normal_price", precision = 8, scale = 2)
+    @Column(name = "applied_normal_price", precision = 15, scale = 2)
     private BigDecimal appliedNormalPrice;
 }

@@ -53,36 +53,84 @@ public class ChatService {
         }
 
         // Sort: user_a luôn là ID nhỏ hơn
+        Long userAId = Math.min(currentUser.getUserId(), receiver.getUserId());
+        Long userBId = Math.max(currentUser.getUserId(), receiver.getUserId());
+
         User userA = currentUser.getUserId() < receiver.getUserId() ? currentUser : receiver;
         User userB = currentUser.getUserId() < receiver.getUserId() ? receiver : currentUser;
 
-        Optional<Conversation> existing;
+        Conversation conv = null;
 
         if (req.getPostId() != null) {
-            existing = conversationRepository.findByUsersAndPost(userA, userB, req.getPostId());
+            // 1. Tìm cuộc hội thoại đã gắn với postId này
+            Optional<Conversation> opt = conversationRepository.findByUsersAndPost(userAId, userBId, req.getPostId());
+            if (opt.isPresent()) {
+                conv = opt.get();
+            } else {
+                // 2. Nếu không có, tìm cuộc hội thoại chưa gắn post (general) để cập nhật post mới
+                List<Conversation> noPostList = conversationRepository.findByUsersNoPost(userAId, userBId);
+                if (!noPostList.isEmpty()) {
+                    conv = noPostList.get(0);
+                    Post post = postRepository.findById(req.getPostId())
+                            .orElseThrow(() -> new ResourceNotFoundException("Bài đăng không tồn tại"));
+                    conv.setPost(post);
+                    try {
+                        conv = conversationRepository.saveAndFlush(conv);
+                    } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                        // Concurrent update fallback
+                        conv = conversationRepository.findByUsersAndPost(userAId, userBId, req.getPostId())
+                                .orElseThrow(() -> e);
+                    }
+                }
+            }
         } else {
-            existing = conversationRepository.findByUsersNoPost(userA, userB);
+            // Nếu không yêu cầu postId, tìm cuộc hội thoại chưa gắn post (general)
+            List<Conversation> noPostList = conversationRepository.findByUsersNoPost(userAId, userBId);
+            if (!noPostList.isEmpty()) {
+                conv = noPostList.get(0);
+            } else {
+                // Nếu không có cuộc hội thoại general nào, tìm bất kỳ cuộc hội thoại nào giữa 2 user
+                List<Conversation> anyList = conversationRepository.findByUsers(userA, userB);
+                if (!anyList.isEmpty()) {
+                    conv = anyList.get(0);
+                }
+            }
         }
 
-        if (existing.isPresent()) {
-            Conversation conv = existing.get();
-            long unread = messageRepository.countUnread(conv, currentUser.getUserId());
-            return ConversationDto.from(conv, unread);
+        // 3. Nếu vẫn null, tạo mới
+        if (conv == null) {
+            Conversation.ConversationBuilder builder = Conversation.builder()
+                    .userA(userA)
+                    .userB(userB);
+
+            if (req.getPostId() != null) {
+                Post post = postRepository.findById(req.getPostId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Bài đăng không tồn tại"));
+                builder.post(post);
+            }
+
+            try {
+                conv = conversationRepository.saveAndFlush(builder.build());
+            } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                // Concurrent insert fallback
+                if (req.getPostId() != null) {
+                    conv = conversationRepository.findByUsersAndPost(userAId, userBId, req.getPostId())
+                            .orElseThrow(() -> e);
+                } else {
+                    List<Conversation> noPostList = conversationRepository.findByUsersNoPost(userAId, userBId);
+                    if (!noPostList.isEmpty()) {
+                        conv = noPostList.get(0);
+                    } else {
+                        conv = conversationRepository.findByUsers(userA, userB).stream()
+                                .findFirst()
+                                .orElseThrow(() -> e);
+                    }
+                }
+            }
         }
 
-        // Tạo mới
-        Conversation.ConversationBuilder builder = Conversation.builder()
-                .userA(userA)
-                .userB(userB);
-
-        if (req.getPostId() != null) {
-            Post post = postRepository.findById(req.getPostId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Bài đăng không tồn tại"));
-            builder.post(post);
-        }
-
-        Conversation saved = conversationRepository.save(builder.build());
-        return ConversationDto.from(saved, 0L);
+        long unread = messageRepository.countUnread(conv, currentUser.getUserId());
+        return ConversationDto.from(conv, unread);
     }
 
     /**

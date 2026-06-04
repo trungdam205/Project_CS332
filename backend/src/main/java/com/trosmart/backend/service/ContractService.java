@@ -81,6 +81,35 @@ public class ContractService {
         // TỰ ĐỘNG HÓA: Ẩn ngay bài viết tìm người thuê của phòng này (UR-L02 / FR-02)
         postRepository.hidePostByRoomId(contract.getRoomId());
 
+        // Cập nhật trạng thái phòng thành 'unavailable' (Đã thuê)
+        jdbcTemplate.update("UPDATE `Room` SET status = 'unavailable' WHERE room_id = ?", contract.getRoomId());
+
         return "Ký hợp đồng thành công! Phòng đã được thuê, tin đăng tìm phòng đã tự động ẩn.";
+    }
+
+    // 3. Lấy hợp đồng đang hoạt động hoặc đang chờ ký (pending) của Khách thuê
+    public Contract getActiveContractByTenantId(Long tenantId) {
+        java.util.List<Contract> contracts = contractRepository.findByTenantId(tenantId);
+        // 1. Ưu tiên hợp đồng đã ký (active)
+        Contract active = contracts.stream()
+                .filter(c -> "active".equals(c.getStatus()))
+                .findFirst()
+                .orElse(null);
+        if (active != null) return active;
+
+        // 2. Trả về hợp đồng đang chờ ký (pending) nếu chưa ký hợp đồng nào
+        return contracts.stream()
+                .filter(c -> "pending".equals(c.getStatus()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    // 4. Lấy hợp đồng đang hoạt động của phòng trọ
+    public Contract getActiveContractByRoomId(Long roomId) {
+        java.util.List<Contract> contracts = contractRepository.findByRoomIdAndStatus(roomId, "active");
+        if (contracts.isEmpty()) {
+            return null;
+        }
+        return contracts.get(0);
     }
 }
