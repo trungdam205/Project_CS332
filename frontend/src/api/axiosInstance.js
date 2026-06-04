@@ -1,8 +1,9 @@
 import axios from 'axios'
 
-let rawURL = import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app'
+let rawURL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 if (rawURL && !rawURL.startsWith('http://') && !rawURL.startsWith('https://') && !rawURL.startsWith('//')) {
-  rawURL = `https://${rawURL}`
+  const protocol = rawURL.includes('localhost') || rawURL.includes('127.0.0.1') ? 'http' : 'https'
+  rawURL = `${protocol}://${rawURL}`
 }
 const baseURL = rawURL
 
