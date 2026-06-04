@@ -8,6 +8,7 @@ import { roomApi } from '../../api/roomApi'
 import { amenityApi } from '../../api/amenityApi'
 import { contractApi } from '../../api/contractApi'
 import { chatApi } from '../../api/chatApi'
+import { getAssetUrl } from '../../api/axiosInstance'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -218,7 +219,7 @@ export default function RoomDetailPage() {
                   <div className="flex items-center gap-4 mb-4">
                     {activeRent.tenant?.avatarUrl ? (
                       <img
-                        src={activeRent.tenant.avatarUrl}
+                        src={getAssetUrl(activeRent.tenant.avatarUrl)}
                         alt={activeRent.tenant.fullName}
                         className="w-14 h-14 rounded-full object-cover border border-surface-200"
                       />

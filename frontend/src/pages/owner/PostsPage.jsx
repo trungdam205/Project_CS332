@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 import { postApi } from '../../api/postApi'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
+import { getAssetUrl } from '../../api/axiosInstance'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -297,7 +298,7 @@ export default function PostsPage() {
               {posts.map((post) => {
                 const statusStyle = getStatusStyle(post.status)
                 const hasImages = post.images && post.images.length > 0
-                const coverImage = hasImages ? post.images[0].postImageUrl : null
+                const coverImage = hasImages ? getAssetUrl(post.images[0].postImageUrl) : null
 
                 return (
                   <div
@@ -556,7 +557,7 @@ export default function PostsPage() {
                     className="relative group aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-100"
                   >
                     <img
-                      src={img.postImageUrl}
+                      src={getAssetUrl(img.postImageUrl)}
                       alt="Post attachment"
                       className="w-full h-full object-cover"
                     />

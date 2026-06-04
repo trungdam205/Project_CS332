@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { userApi } from '../api/userApi'
+import { getAssetUrl } from '../api/axiosInstance'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import {
   User,
@@ -183,7 +184,7 @@ export default function ProfilePage() {
               <div className="w-28 h-28 rounded-full overflow-hidden bg-surface-100 border-2 border-surface-200 flex items-center justify-center">
                 {profile?.avatarUrl ? (
                   <img
-                    src={profile.avatarUrl}
+                    src={getAssetUrl(profile.avatarUrl)}
                     alt="Avatar"
                     className="w-full h-full object-cover"
                   />
@@ -227,7 +228,7 @@ export default function ProfilePage() {
               <div className="relative w-40 h-40 bg-surface-50 border border-surface-200 rounded-xl flex items-center justify-center overflow-hidden">
                 {profile?.qrCodeUrl ? (
                   <img
-                    src={profile.qrCodeUrl}
+                    src={getAssetUrl(profile.qrCodeUrl)}
                     alt="QR Code"
                     className="w-full h-full object-contain"
                   />

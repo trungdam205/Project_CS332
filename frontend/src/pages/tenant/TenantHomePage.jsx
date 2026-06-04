@@ -4,6 +4,7 @@ import { postApi } from '../../api/postApi'
 import { roomApi } from '../../api/roomApi'
 import { propertyApi } from '../../api/propertyApi'
 import { chatApi } from '../../api/chatApi'
+import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -376,7 +377,7 @@ export default function TenantHomePage() {
               {paged.map((item) => {
                 const room = item.room
                 const coverImage = item.images?.length > 0
-                  ? item.images.sort((a, b) => a.sortOrder - b.sortOrder)[0]?.postImageUrl
+                  ? getAssetUrl(item.images.sort((a, b) => a.sortOrder - b.sortOrder)[0]?.postImageUrl)
                   : null
 
                 // Estimate beds and baths

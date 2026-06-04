@@ -15,6 +15,7 @@ import {
   Home,
 } from 'lucide-react'
 import { timeAgo } from '../../utils/formatDate'
+import { getAssetUrl } from '../../api/axiosInstance'
 
 export default function Navbar({ onMenuClick }) {
   const { user, logout, isAuthenticated } = useAuth()
@@ -262,7 +263,7 @@ export default function Navbar({ onMenuClick }) {
                   <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
                     {user?.avatarUrl ? (
                       <img
-                        src={user.avatarUrl}
+                        src={getAssetUrl(user.avatarUrl)}
                         alt="Avatar"
                         className="w-8 h-8 rounded-lg object-cover"
                       />

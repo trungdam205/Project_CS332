@@ -9,6 +9,7 @@ import { postApi } from '../../api/postApi'
 import { roomApi } from '../../api/roomApi'
 import { propertyApi } from '../../api/propertyApi'
 import { chatApi } from '../../api/chatApi'
+import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
@@ -145,7 +146,7 @@ export default function PostDetailPage() {
               <>
                 <div className="relative h-72 sm:h-96 bg-surface-100">
                   <img
-                    src={sortedImages[activeImage]?.postImageUrl}
+                    src={getAssetUrl(sortedImages[activeImage]?.postImageUrl)}
                     alt={`Ảnh ${activeImage + 1}`}
                     className="w-full h-full object-cover"
                   />
@@ -180,7 +181,7 @@ export default function PostDetailPage() {
                           idx === activeImage ? 'border-primary-500 ring-2 ring-primary-200' : 'border-transparent opacity-70 hover:opacity-100'
                         }`}
                       >
-                        <img src={img.postImageUrl} alt="" className="w-full h-full object-cover" />
+                        <img src={getAssetUrl(img.postImageUrl)} alt="" className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>

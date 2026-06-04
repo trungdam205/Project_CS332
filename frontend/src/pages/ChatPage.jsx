@@ -19,6 +19,7 @@ import { postApi } from '../api/postApi'
 import { roomApi } from '../api/roomApi'
 import { billApi } from '../api/billApi'
 import { formatCurrency } from '../utils/formatCurrency'
+import { getAssetUrl } from '../api/axiosInstance'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import { timeAgo } from '../utils/formatDate'
 
@@ -93,7 +94,7 @@ function PostContextBubble({ postId, isOwner, partnerId, text, isMe }) {
     return <div className="text-xs text-left">{text}</div>
   }
 
-  const firstImage = post.images?.[0]?.postImageUrl
+  const firstImage = post.images?.[0]?.postImageUrl ? getAssetUrl(post.images[0].postImageUrl) : null
 
   return (
     <div className="space-y-2">
@@ -538,7 +539,7 @@ export default function ChatPage() {
                   <div className="relative shrink-0">
                     {partner?.avatarUrl ? (
                       <img
-                        src={partner.avatarUrl}
+                        src={getAssetUrl(partner.avatarUrl)}
                         alt={partner.fullName}
                         className="w-11 h-11 rounded-full object-cover border border-surface-200"
                       />
@@ -608,7 +609,7 @@ export default function ChatPage() {
                 <div className="relative shrink-0">
                   {getOtherParticipant(selectedConvo)?.avatarUrl ? (
                     <img
-                      src={getOtherParticipant(selectedConvo).avatarUrl}
+                      src={getAssetUrl(getOtherParticipant(selectedConvo).avatarUrl)}
                       alt={getOtherParticipant(selectedConvo).fullName}
                       className="w-10 h-10 rounded-full object-cover border border-surface-200"
                     />

@@ -104,4 +104,13 @@ api.interceptors.response.use(
   }
 )
 
+export const getAssetUrl = (path) => {
+  if (!path) return ''
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`
+  return `${baseURL}${cleanPath}`
+}
+
 export default api
