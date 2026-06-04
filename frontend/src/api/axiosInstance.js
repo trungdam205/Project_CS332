@@ -1,6 +1,10 @@
 import axios from 'axios'
 
-const baseURL = import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app'
+let rawURL = import.meta.env.VITE_API_URL || 'https://backend-production-5d81.up.railway.app'
+if (rawURL && !rawURL.startsWith('http://') && !rawURL.startsWith('https://') && !rawURL.startsWith('//')) {
+  rawURL = `https://${rawURL}`
+}
+const baseURL = rawURL
 
 const api = axios.create({
   // Nếu không nhận biến môi trường, lấy luôn link Backend thật
