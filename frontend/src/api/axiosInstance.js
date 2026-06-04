@@ -2,7 +2,7 @@ import axios from 'axios'
 
 // Tạo Axios instance với base config
 const api = axios.create({
-  baseURL: '',  // Proxy qua Vite dev server
+  baseURL: import.meta.env.VITE_API_URL || '',  // Cấu hình linh hoạt URL API (Vite dùng VITE_API_URL)
   headers: {
     'Content-Type': 'application/json',
   },
