@@ -37,7 +37,6 @@ public class RoomServiceImpl implements RoomService {
         this.amenityRepository = amenityRepository;
         this.roomAmenityRepository = roomAmenityRepository;
     }
-
     @Override
     public List<RoomResponse> searchRooms(String district, Long minPrice, Long maxPrice, String status, String type) {
         List<Room> allRooms = roomRepository.findAll();
@@ -306,5 +305,60 @@ public class RoomServiceImpl implements RoomService {
         return roomAmenities.stream()
                 .map(ra -> AmenityResponse.fromEntity(ra.getAmenity()))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public int addAmenitiesToAllRoomsInProperty(Long propertyId, List<RoomAmenityPatchRequest> requests) {
+        // 1. Validate
+        if (requests == null || requests.isEmpty()) {
+            throw new RuntimeException("Danh sách tiện ích không được để trống!");
+        }
+
+        Property property = propertyRepository.findById(propertyId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khu trọ!"));
+
+        // 2. Lấy danh sách các phòng đang hoạt động
+        List<Room> rooms = roomRepository.findAllByProperty_PropertyId(propertyId).stream()
+                .filter(room -> room.getDeletedAt() == null)
+                .collect(Collectors.toList());
+
+        if (rooms.isEmpty()) {
+            throw new RuntimeException("Khu trọ này chưa có phòng nào để thêm tiện ích!");
+        }
+
+        int count = 0;
+
+        // 3. Vòng lặp xử lý (Chấp hết mảng 1 phần tử hay nhiều phần tử)
+        for (Room room : rooms) {
+            List<RoomAmenity> currentAmenities = roomAmenityRepository.findByRoomRoomId(room.getRoomId());
+
+            for (RoomAmenityPatchRequest req : requests) {
+                Amenity amenity = amenityRepository.findById(req.getAmenityId())
+                        .orElseThrow(() -> new RuntimeException("Tiện ích ID " + req.getAmenityId() + " không tồn tại"));
+
+                Optional<RoomAmenity> existing = currentAmenities.stream()
+                        .filter(ra -> ra.getAmenity().getAmenityId().equals(req.getAmenityId()))
+                        .findFirst();
+
+                if (existing.isPresent()) {
+                    RoomAmenity ra = existing.get();
+                    ra.setMonthlyFee(req.getMonthlyFee());
+                    roomAmenityRepository.save(ra);
+                } else {
+                    RoomAmenity ra = new RoomAmenity();
+                    ra.setRoom(room);
+                    ra.setAmenity(amenity);
+                    ra.setMonthlyFee(req.getMonthlyFee());
+                    roomAmenityRepository.save(ra);
+                }
+            }
+            count++;
+        }
+
+        // Ép Hibernate lưu đồng loạt
+        roomAmenityRepository.flush();
+
+        return count;
     }
 }

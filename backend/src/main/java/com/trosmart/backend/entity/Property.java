@@ -35,6 +35,9 @@ public class Property {
     @Column(name = "elec_kind")
     private ElecKind elecKind;
 
+    @Column(name = "elec_price_kwh", precision = 8, scale = 0)
+    private BigDecimal elecPriceKwh;
+
     @Column(nullable = false)
     private String ward;
 
@@ -96,6 +99,14 @@ public class Property {
 
     public ElecKind getElecKind() { return elecKind; }
     public void setElecKind(ElecKind elecKind) { this.elecKind = elecKind; }
+
+    public BigDecimal getElecPriceKwh() {
+        return elecPriceKwh;
+    }
+
+    public void setElecPriceKwh(BigDecimal elecPriceKwh) {
+        this.elecPriceKwh = elecPriceKwh;
+    }
 
     public String getDistrict() { return district; }
     public void setDistrict(String district) { this.district = district; }

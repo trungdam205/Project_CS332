@@ -61,15 +61,21 @@ public class RoomResponse {
             if (room.getElecKind() != null) {
                 res.setElecKind(room.getElecKind()); // Sử dụng cấu hình riêng của phòng
             } else {
-                // Do elecKind dưới DB của Properties dùng ENUM, ta cần chuyển sang String/Enum tương ứng tùy DTO của bạn
-                // Ở đây gán trực tiếp hoặc dùng .name() nếu res.setElecKind nhận String:
-                res.setElecKind(room.getProperty().getElecKind());
+                res.setElecKind(room.getProperty().getElecKind()); // Kế thừa từ tòa nhà
+            }
+
+            // 🔥 LOGIC OVERRIDE 4: ĐÃ VÁ LỖI - Giá điện theo kWh (Elec Price Kwh)
+            if (room.getElecPriceKwh() != null) {
+                res.setElecPriceKwh(room.getElecPriceKwh()); // Sử dụng cấu hình riêng của phòng
+            } else {
+                res.setElecPriceKwh(room.getProperty().getElecPriceKwh()); // Kế thừa giá mặc định của tòa nhà
             }
         } else {
             // Phòng đứng độc lập thì giữ nguyên giá gốc của phòng (dù có thể là null)
             res.setBasePrice(room.getBasePrice());
             res.setWaterPriceM3(room.getWaterPriceM3());
             res.setElecKind(room.getElecKind());
+            res.setElecPriceKwh(room.getElecPriceKwh());
         }
 
         // 2. Xử lý danh sách tiện ích (Amenities) trả về mảng rỗng [] thay vì null
@@ -85,6 +91,9 @@ public class RoomResponse {
         return res;
     }
 
+    // =============================================================
+    // GETTERS AND SETTERS GỐC
+    // =============================================================
     public String getPropertyName() {
         return propertyName;
     }

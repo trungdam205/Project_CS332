@@ -2,6 +2,7 @@ package com.trosmart.backend.dto.response;
 
 import com.trosmart.backend.entity.Property;
 import com.trosmart.backend.entity.PropertyType;
+import com.trosmart.backend.entity.ElecKind; // Nhớ check xem dự án của bạn có cần import Enum này không nhé
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -20,7 +21,11 @@ public class PropertyResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // Hàm tiện ích để biến Entity thành DTO cực nhanh
+    private BigDecimal basePrice;
+    private BigDecimal waterPriceM3;
+    private BigDecimal elecPriceKwh;
+    private ElecKind elecKind;
+
     public static PropertyResponse fromEntity(Property property) {
         PropertyResponse res = new PropertyResponse();
         res.setPropertyId(property.getPropertyId());
@@ -36,8 +41,47 @@ public class PropertyResponse {
         res.setIsActive(property.getIsActive());
         res.setCreatedAt(property.getCreatedAt());
         res.setUpdatedAt(property.getUpdatedAt());
+
+        res.setBasePrice(property.getBasePrice());
+        res.setWaterPriceM3(property.getWaterPriceM3());
+        res.setElecKind(property.getElecKind());
+        res.setElecPriceKwh(property.getElecPriceKwh());
         return res;
     }
+
+
+    public BigDecimal getBasePrice() {
+        return this.basePrice;
+    }
+
+    public void setBasePrice(BigDecimal basePrice) {
+        this.basePrice = basePrice;
+    }
+
+    public BigDecimal getWaterPriceM3() {
+        return this.waterPriceM3;
+    }
+
+    public void setWaterPriceM3(BigDecimal waterPriceM3) {
+        this.waterPriceM3 = waterPriceM3;
+    }
+
+    public BigDecimal getElecPriceKwh() {
+        return this.elecPriceKwh;
+    }
+
+    public void setElecPriceKwh(BigDecimal elecPriceKwh) {
+        this.elecPriceKwh = elecPriceKwh;
+    }
+
+    public ElecKind getElecKind() {
+        return this.elecKind;
+    }
+
+    public void setElecKind(ElecKind elecKind) {
+        this.elecKind = elecKind;
+    }
+
 
     public String getName() {
         return name;
@@ -106,6 +150,7 @@ public class PropertyResponse {
     public Boolean getIsActive() {
         return isActive;
     }
+
     public void setIsActive(Boolean active) {
         isActive = active;
     }
