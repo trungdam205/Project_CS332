@@ -31,6 +31,60 @@ export default function PostDetailPage() {
   const [activeImage, setActiveImage] = useState(0)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
 
+  const [suggestions, setSuggestions] = useState([])
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
+
+  const fetchSuggestions = async (currentPost, currentRoom, currentProperty) => {
+    try {
+      setSuggestionsLoading(true)
+      const res = await postApi.getAll('active')
+      const allPosts = res.data?.data || res.data || []
+      
+      if (!Array.isArray(allPosts)) return
+
+      // Exclude current post
+      let list = allPosts.filter(p => p.postId !== currentPost.postId)
+
+      const currentPropId = currentRoom?.propertyId || currentProperty?.propertyId
+      const currentDistrict = currentProperty?.district?.toLowerCase()?.trim()
+      const currentCity = currentProperty?.city?.toLowerCase()?.trim()
+
+      const getPriority = (p) => {
+        const pRoom = p.room
+        const pProp = p.property
+        
+        // 1. Same property, room is available
+        const isSameProperty = currentPropId && pProp?.propertyId === currentPropId
+        const isAvailable = pRoom?.status?.toLowerCase() === 'available' || pRoom?.status === 'AVAILABLE'
+        if (isSameProperty && isAvailable) return 4
+        
+        // 2. Same property, room not available
+        if (isSameProperty) return 3
+
+        // 3. Same district
+        if (currentDistrict && pProp?.district?.toLowerCase()?.trim() === currentDistrict) return 2
+
+        // 4. Same city
+        if (currentCity && pProp?.city?.toLowerCase()?.trim() === currentCity) return 1
+
+        return 0
+      }
+
+      list = list
+        .map(p => ({ post: p, priority: getPriority(p) }))
+        .filter(item => item.priority > 0)
+        .sort((a, b) => b.priority - a.priority)
+        .map(item => item.post)
+        .slice(0, 6)
+
+      setSuggestions(list)
+    } catch (err) {
+      console.error('Không thể tải gợi ý phòng lân cận:', err)
+    } finally {
+      setSuggestionsLoading(false)
+    }
+  }
+
   useEffect(() => {
     fetchPost()
   }, [postId])
@@ -44,21 +98,25 @@ export default function PostDetailPage() {
       setPost(postData)
 
       // Fetch room details if roomId exists
+      let roomData = null
+      let propData = null
       if (postData?.roomId) {
         try {
           const roomRes = await roomApi.getById(postData.roomId)
-          const roomData = roomRes.data?.data || roomRes.data
+          roomData = roomRes.data?.data || roomRes.data
           setRoom(roomData)
 
           if (roomData?.propertyId) {
             const propRes = await propertyApi.getById(roomData.propertyId)
-            const propData = propRes.data?.data || propRes.data
+            propData = propRes.data?.data || propRes.data
             setOwnerId(propData?.ownerId || null)
           }
         } catch {
           // Room fetch failed, continue without room data
         }
       }
+
+      fetchSuggestions(postData, roomData, propData)
     } catch (err) {
       setError(err.response?.data?.message || 'Không thể tải thông tin bài đăng.')
     } finally {
@@ -367,6 +425,86 @@ export default function PostDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Suggestions Section */}
+      {suggestions.length > 0 && (
+        <div className="pt-8 border-t border-surface-200 animate-fade-in">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-surface-900">Gợi ý phòng tương tự lân cận</h2>
+            <p className="text-sm text-surface-500 mt-1">Các căn phòng trống khác ở cùng khu vực hoặc thuộc cùng khu trọ</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {suggestions.map((item) => {
+              const coverImage = item.images?.length > 0
+                ? getAssetUrl(item.images.sort((a, b) => a.sortOrder - b.sortOrder)[0]?.postImageUrl)
+                : null
+              const isSameProp = item.property?.propertyId === (room?.propertyId)
+
+              return (
+                <div
+                  key={item.postId}
+                  onClick={() => {
+                    navigate(`/posts/${item.postId}`)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  className="bg-white rounded-3xl border border-surface-200 overflow-hidden hover:shadow-lg transition-all p-4 flex flex-col justify-between cursor-pointer group shadow-sm animate-fade-in"
+                >
+                  <div>
+                    {/* Image */}
+                    <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden mb-4 bg-surface-100">
+                      {coverImage ? (
+                        <img
+                          src={coverImage}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-surface-400 select-none">
+                          <ImageOff size={24} className="text-surface-300 mb-1" />
+                          <span className="text-[10px] font-semibold text-surface-400">Không có hình ảnh</span>
+                        </div>
+                      )}
+                      
+                      {/* Badge same property / prioritized */}
+                      {isSameProp && (
+                        <span className="absolute top-3 left-3 px-2.5 py-1 bg-primary-600 text-white text-[10px] font-bold rounded-lg shadow-sm">
+                          Cùng khu trọ
+                        </span>
+                      )}
+                      
+                      {/* Price badge */}
+                      <div className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 backdrop-blur-sm text-white text-xs font-bold rounded-xl">
+                        {formatCurrency(item.room?.basePrice)}/tháng
+                      </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="space-y-2">
+                      <h3 className="font-bold text-surface-900 group-hover:text-primary-600 transition-colors line-clamp-1">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-surface-500 flex items-center gap-1">
+                        <MapPin size={13} className="text-surface-400 shrink-0" />
+                        <span className="truncate">{item.property?.district}, {item.property?.city}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-4 pt-3 border-t border-surface-150 text-xs">
+                    <span className="text-surface-400 font-medium">
+                      {item.room?.areaSqm} m² • {item.room?.maxCapacity} người
+                    </span>
+                    <span className="text-primary-600 font-semibold flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
+                      Xem chi tiết &rarr;
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <AuthModal
         isOpen={isAuthModalOpen}
