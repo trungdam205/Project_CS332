@@ -12,8 +12,27 @@ import { getAssetUrl } from '../../api/axiosInstance'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
+import AmenityIcon from '../../components/ui/AmenityIcon'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
+
+const getAmenityEmoji = (iconName) => {
+  const emojis = {
+    ac_unit: '❄️',
+    hot_tub: '🚿',
+    kitchen: '🧊',
+    local_laundry_service: '🧺',
+    wifi: '📶',
+    two_wheeler: '🛵',
+    directions_car: '🚗',
+    balcony: '🌅',
+    security: '🛡️',
+    videocam: '📹',
+    elevator: '🛗',
+    stairs: '🪜'
+  }
+  return emojis[iconName] || '🏠'
+}
 
 const STATUS_MAP = {
   available: { label: 'Còn trống', bg: 'bg-accent-50', text: 'text-accent-600', dot: 'bg-accent-500' },
@@ -180,6 +199,7 @@ export default function RoomDetailPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           <InfoItem icon={Ruler} label="Diện tích" value={`${room.areaSqm} m²`} />
           <InfoItem icon={Users} label="Sức chứa" value={`${room.maxCapacity} người`} />
+          <InfoItem icon={DoorOpen} label="Số phòng ngủ" value={`${room.bedrooms || 1} phòng ngủ`} />
           <InfoItem icon={Tag} label="Giá phòng" value={formatCurrency(room.basePrice)} highlight />
           <InfoItem icon={Zap} label="Giá điện" value={`${formatCurrency(room.elecPriceKwh)}/kWh`} />
           <InfoItem icon={Droplets} label="Giá nước" value={`${formatCurrency(room.waterPriceM3)}/m³`} />
@@ -358,8 +378,18 @@ export default function RoomDetailPage() {
               <PlusCircle size={14} />
               Tạo hợp đồng mới
             </button>
-            <button
-              onClick={() => navigate('/owner/posts')}
+             <button
+              onClick={() => navigate('/owner/posts', {
+                state: {
+                  prefillRoomId: room.roomId,
+                  prefillPropertyId: room.propertyId,
+                  prefillRoomNumber: room.roomNumber,
+                  prefillBasePrice: room.basePrice,
+                  prefillAreaSqm: room.areaSqm,
+                  prefillMaxCapacity: room.maxCapacity,
+                  prefillAmenities: room.amenities
+                }
+              })}
               className="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs font-semibold rounded-xl bg-white border border-surface-200 text-surface-700 hover:bg-surface-50 transition-colors shadow-sm cursor-pointer"
             >
               <DoorOpen size={14} />
@@ -396,7 +426,7 @@ export default function RoomDetailPage() {
                 className="flex items-center justify-between p-3.5 rounded-xl bg-surface-50 border border-surface-100 hover:bg-surface-100 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">{amenity.icon || '🏠'}</span>
+                  <AmenityIcon iconName={amenity.icon} />
                   <div>
                     <p className="text-sm font-medium text-surface-800">{amenity.name}</p>
                     <p className="text-xs text-surface-400">
@@ -440,7 +470,7 @@ export default function RoomDetailPage() {
                 <option value="">-- Chọn tiện ích --</option>
                 {availableAmenities.map((a) => (
                   <option key={a.amenityId} value={a.amenityId}>
-                    {a.icon || '🏠'} {a.name}
+                    {getAmenityEmoji(a.icon)} {a.name}
                   </option>
                 ))}
               </select>

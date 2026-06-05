@@ -57,6 +57,9 @@ public class Room {
     @OneToMany(mappedBy = "room", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     private List<RoomAmenity> roomAmenities;
 
+    @Column(name = "bedrooms", nullable = false, columnDefinition = "TINYINT DEFAULT 1")
+    private Integer bedrooms = 1;
+
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
     // --- GETTERS AND SETTERS ---
@@ -103,4 +106,7 @@ public class Room {
     public LocalDateTime getDeletedAt() { return deletedAt;     }
 
     public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
+
+    public Integer getBedrooms() { return bedrooms; }
+    public void setBedrooms(Integer bedrooms) { this.bedrooms = bedrooms; }
 }

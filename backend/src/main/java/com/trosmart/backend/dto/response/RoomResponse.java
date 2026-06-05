@@ -21,6 +21,7 @@ public class RoomResponse {
     private BigDecimal waterPriceM3;
     private ElecKind elecKind;
     private RoomStatus status;
+    private Integer bedrooms;
     private LocalDateTime createdAt;
 
     // Danh sách tiện ích đã được map sang DTO
@@ -32,6 +33,7 @@ public class RoomResponse {
         res.setRoomNumber(room.getRoomNumber());
         res.setAreaSqm(room.getAreaSqm());
         res.setMaxCapacity(room.getMaxCapacity());
+        res.setBedrooms(room.getBedrooms());
         res.setElecPriceKwh(room.getElecPriceKwh()); // Tiền điện tính theo số kwh giữ nguyên
         res.setStatus(room.getStatus());
         res.setCreatedAt(room.getCreatedAt());
@@ -185,5 +187,13 @@ public class RoomResponse {
 
     public void setAmenities(List<RoomAmenityResponse> amenities) {
         this.amenities = amenities;
+    }
+
+    public Integer getBedrooms() {
+        return bedrooms;
+    }
+
+    public void setBedrooms(Integer bedrooms) {
+        this.bedrooms = bedrooms;
     }
 }

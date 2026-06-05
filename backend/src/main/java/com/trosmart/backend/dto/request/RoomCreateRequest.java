@@ -12,6 +12,7 @@ public class RoomCreateRequest {
     private BigDecimal elecPriceKwh;
     private BigDecimal waterPriceM3;
     private ElecKind elecKind;
+    private Integer bedrooms;
 
     // Danh sách tiện ích đi kèm khi tạo phòng
     private List<RoomAmenityRequest> amenities;
@@ -80,5 +81,11 @@ public class RoomCreateRequest {
         this.elecKind = elecKind;
     }
 
-    // TODO: Alt + Insert -> Getter and Setter
+    public Integer getBedrooms() {
+        return bedrooms;
+    }
+
+    public void setBedrooms(Integer bedrooms) {
+        this.bedrooms = bedrooms;
+    }
 }

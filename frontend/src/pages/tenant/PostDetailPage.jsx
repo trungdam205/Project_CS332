@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Calendar, Clock, MapPin, Maximize2, BedDouble, Zap, Droplets,
   MessageCircle, ImageOff, ChevronLeft, ChevronRight, Star, Shield, Wifi,
-  Building2,
+  Building2, DoorOpen, Users,
 } from 'lucide-react'
 import { postApi } from '../../api/postApi'
 import { roomApi } from '../../api/roomApi'
@@ -15,6 +15,7 @@ import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import AuthModal from '../../components/auth/AuthModal'
+import AmenityIcon from '../../components/ui/AmenityIcon'
 
 export default function PostDetailPage() {
   const { postId } = useParams()
@@ -278,9 +279,15 @@ export default function PostDetailPage() {
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2 text-surface-500">
-                    <BedDouble size={16} className="text-surface-400" /> Sức chứa
+                    <Users size={16} className="text-surface-400" /> Sức chứa
                   </span>
                   <span className="font-medium text-surface-900">Tối đa {room.maxCapacity} người</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="flex items-center gap-2 text-surface-500">
+                    <DoorOpen size={16} className="text-surface-400" /> Số phòng ngủ
+                  </span>
+                  <span className="font-medium text-surface-900">{room.bedrooms || 1} phòng ngủ</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2 text-surface-500">
@@ -310,7 +317,7 @@ export default function PostDetailPage() {
                         key={a.amenityId}
                         className="flex items-center gap-1 px-2.5 py-1 bg-surface-50 border border-surface-200 rounded-lg text-xs text-surface-600"
                       >
-                        {a.icon && <span>{a.icon}</span>}
+                        <AmenityIcon iconName={a.icon} showBg={false} size={14} className="mr-0.5" />
                         {a.name}
                         {a.monthlyFee > 0 && (
                           <span className="text-surface-400 ml-0.5">

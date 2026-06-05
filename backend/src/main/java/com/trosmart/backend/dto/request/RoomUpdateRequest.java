@@ -12,6 +12,7 @@ public class RoomUpdateRequest {
     private BigDecimal waterPriceM3;
     private ElecKind elecKind;
     private RoomStatus status;
+    private Integer bedrooms;
 
     public BigDecimal getElecPriceKwh() {
         return elecPriceKwh;
@@ -71,5 +72,13 @@ public class RoomUpdateRequest {
 
     public void setStatus(RoomStatus status) {
         this.status = status;
+    }
+
+    public Integer getBedrooms() {
+        return bedrooms;
+    }
+
+    public void setBedrooms(Integer bedrooms) {
+        this.bedrooms = bedrooms;
     }
 }

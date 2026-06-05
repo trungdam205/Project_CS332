@@ -24,6 +24,7 @@ const emptyForm = {
   roomNumber: '',
   areaSqm: '',
   maxCapacity: '',
+  bedrooms: 1,
   basePrice: '',
   elecPriceKwh: '',
   waterPriceM3: '',
@@ -113,11 +114,15 @@ export default function RoomsPage() {
 
     try {
       setSaving(true)
+      const selectedProperty = properties.find((p) => p.propertyId === selectedPropertyId)
+      const isStudioOrMini = selectedProperty?.type === 'studio' || selectedProperty?.type === 'mini_apartment'
+
       const payload = {
         propertyId: selectedPropertyId,
         roomNumber: form.roomNumber,
         areaSqm: parseFloat(form.areaSqm) || 0,
         maxCapacity: parseInt(form.maxCapacity) || 1,
+        bedrooms: isStudioOrMini ? 1 : parseInt(form.bedrooms) || 1,
         basePrice: parseFloat(form.basePrice) || 0,
         elecPriceKwh: parseFloat(form.elecPriceKwh) || 0,
         waterPriceM3: parseFloat(form.waterPriceM3) || 0,
@@ -154,6 +159,7 @@ export default function RoomsPage() {
   }
 
   const selectedProperty = properties.find((p) => p.propertyId === selectedPropertyId)
+  const isStudioOrMini = selectedProperty?.type === 'studio' || selectedProperty?.type === 'mini_apartment'
 
   return (
     <div className="animate-fade-in space-y-6 p-6">
@@ -337,7 +343,7 @@ export default function RoomsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người)</label>
               <input
@@ -347,6 +353,21 @@ export default function RoomsPage() {
                 placeholder="VD: 2"
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Số phòng ngủ</label>
+              <select
+                value={isStudioOrMini ? 1 : form.bedrooms || 1}
+                onChange={(e) => handleChange('bedrooms', parseInt(e.target.value) || 1)}
+                disabled={isStudioOrMini}
+                className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed"
+              >
+                <option value={1}>1 phòng ngủ</option>
+                <option value={2}>2 phòng ngủ</option>
+                <option value={3}>3 phòng ngủ</option>
+                <option value={4}>4 phòng ngủ</option>
+                <option value={5}>5 phòng ngủ</option>
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ)</label>
