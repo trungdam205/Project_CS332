@@ -115,9 +115,20 @@ export default function TenantHomePage() {
     setPage(1)
   }
 
-  // Map room capacity to bedroom count estimate
-  const getBedrooms = (room) => {
+  // Map room capacity to bedroom count estimate based on property type
+  const getBedrooms = (room, property) => {
     if (!room) return 1
+    if (room.bedrooms && room.bedrooms > 0) {
+      return room.bedrooms
+    }
+    const type = property?.type?.toLowerCase()
+    
+    // Studio và Chung cư mini mặc định chỉ có 1 phòng ngủ
+    if (type === 'studio' || type === 'mini_apartment') {
+      return 1
+    }
+    
+    // Chung cư (apartment) và Nhà nguyên căn (house) ước lượng theo sức chứa
     if (room.maxCapacity <= 2) return 1
     if (room.maxCapacity <= 4) return 2
     return 3
@@ -200,7 +211,7 @@ export default function TenantHomePage() {
     }
 
     // 4. Bedrooms
-    if (bedroomFilter > 0 && getBedrooms(room) !== bedroomFilter) return false
+    if (bedroomFilter > 0 && getBedrooms(room, prop) !== bedroomFilter) return false
 
     return true
   })
@@ -381,7 +392,7 @@ export default function TenantHomePage() {
                   : null
 
                 // Estimate beds and baths
-                const beds = getBedrooms(room)
+                const beds = getBedrooms(room, item.property)
                 const baths = room?.maxCapacity > 3 ? 2 : 1
                 const hasWifi = room?.amenities?.some(a => a.amenityName?.toLowerCase().includes('wifi') || a.amenityName?.toLowerCase().includes('internet')) || true
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   Plus,
   Pencil,
@@ -20,6 +21,7 @@ import { getAssetUrl } from '../../api/axiosInstance'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
+import AmenityIcon from '../../components/ui/AmenityIcon'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 
@@ -43,6 +45,7 @@ const emptyForm = {
 
 export default function PostsPage() {
   const { user } = useAuth()
+  const location = useLocation()
   const [posts, setPosts] = useState([])
   const [properties, setProperties] = useState([])
   const [rooms, setRooms] = useState([])
@@ -63,13 +66,64 @@ export default function PostsPage() {
   const [uploadingImage, setUploadingImage] = useState(false)
   const [imageError, setImageError] = useState('')
 
+  // Image selection inside the creation/edit form
+  const [selectedFiles, setSelectedFiles] = useState([])
+  const [filePreviews, setFilePreviews] = useState([])
+  const [existingImages, setExistingImages] = useState([])
+  const [saveStatusText, setSaveStatusText] = useState('')
+  const [selectedRoomDetails, setSelectedRoomDetails] = useState(null)
+
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState(null)
+
+  useEffect(() => {
+    if (form.roomId) {
+      fetchSelectedRoomDetails(form.roomId)
+    } else {
+      setSelectedRoomDetails(null)
+    }
+  }, [form.roomId])
+
+  const fetchSelectedRoomDetails = async (roomId) => {
+    try {
+      const res = await roomApi.getById(roomId)
+      const data = res.data?.data || res.data
+      setSelectedRoomDetails(data)
+    } catch (err) {
+      console.error(err)
+      setSelectedRoomDetails(null)
+    }
+  }
 
   useEffect(() => {
     fetchPosts()
     fetchProperties()
   }, [])
+
+  useEffect(() => {
+    if (location.state?.prefillRoomId) {
+      const state = location.state
+      setEditingId(null)
+      setSelectedPropertyId(state.prefillPropertyId)
+
+      setForm({
+        roomId: state.prefillRoomId,
+        title: `Cho thuê phòng trọ khép kín - Phòng ${state.prefillRoomNumber}`,
+        description: `Cho thuê phòng trọ số ${state.prefillRoomNumber}, diện tích ${state.prefillAreaSqm}m², sức chứa tối đa ${state.prefillMaxCapacity} người. Giá thuê: ${formatCurrency(state.prefillBasePrice)}/tháng.`,
+        status: 'active',
+        publishedAt: new Date().toISOString().substring(0, 16),
+        expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().substring(0, 16),
+      })
+      setSelectedFiles([])
+      setFilePreviews([])
+      setExistingImages([])
+      setError('')
+      setShowFormModal(true)
+
+      // Clean window state so it doesn't reopen if refreshed or navigated back
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state])
 
   const fetchPosts = async () => {
     try {
@@ -77,8 +131,24 @@ export default function PostsPage() {
       setError('')
       const res = await postApi.getAll()
       const rawData = res.data?.data !== undefined ? res.data.data : res.data
-      const data = Array.isArray(rawData) ? rawData : []
-      setPosts(data)
+      const postsData = Array.isArray(rawData) ? rawData : []
+
+      // Fetch room details in parallel
+      const postsWithDetails = await Promise.all(
+        postsData.map(async (post) => {
+          let room = null
+          if (post.roomId) {
+            try {
+              const roomRes = await roomApi.getById(post.roomId)
+              room = roomRes.data?.data || roomRes.data
+            } catch (err) {
+              console.error(err)
+            }
+          }
+          return { ...post, room }
+        })
+      )
+      setPosts(postsWithDetails)
     } catch (err) {
       setError('Không thể tải danh sách tin đăng.')
       console.error(err)
@@ -122,6 +192,9 @@ export default function PostsPage() {
       publishedAt: new Date().toISOString().substring(0, 16),
       expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().substring(0, 16),
     })
+    setSelectedFiles([])
+    setFilePreviews([])
+    setExistingImages([])
     setError('')
     setShowFormModal(true)
   }
@@ -129,6 +202,18 @@ export default function PostsPage() {
   const handleOpenEdit = async (post) => {
     setEditingId(post.postId)
     setError('')
+    setSelectedFiles([])
+    setFilePreviews([])
+    setExistingImages(post.images || [])
+
+    // Load fresh images list from server to be sure
+    try {
+      const imgRes = await postApi.getImages(post.postId)
+      setExistingImages(imgRes.data?.data || imgRes.data || [])
+    } catch (err) {
+      console.error(err)
+    }
+
     // Tìm phòng và khu trọ của bài đăng này để tự động select
     try {
       const roomRes = await roomApi.getById(post.roomId)
@@ -151,6 +236,51 @@ export default function PostsPage() {
     setShowFormModal(true)
   }
 
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
+
+    // Validate image format and size
+    const validFiles = files.filter(file => {
+      const isValid = file.type.startsWith('image/')
+      const isLt5M = file.size <= 5 * 1024 * 1024
+      if (!isValid) alert(`File ${file.name} không phải là ảnh.`)
+      if (!isLt5M) alert(`File ${file.name} vượt quá 5MB.`)
+      return isValid && isLt5M
+    })
+
+    const newFiles = [...selectedFiles, ...validFiles]
+    setSelectedFiles(newFiles)
+
+    const newPreviews = validFiles.map(file => URL.createObjectURL(file))
+    setFilePreviews([...filePreviews, ...newPreviews])
+  }
+
+  const handleRemoveSelectedFile = (index) => {
+    const updatedFiles = [...selectedFiles]
+    const updatedPreviews = [...filePreviews]
+
+    URL.revokeObjectURL(updatedPreviews[index])
+
+    updatedFiles.splice(index, 1)
+    updatedPreviews.splice(index, 1)
+
+    setSelectedFiles(updatedFiles)
+    setFilePreviews(updatedPreviews)
+  }
+
+  const handleDeleteExistingImage = async (imageId) => {
+    if (!window.confirm('Bạn có chắc muốn xóa ảnh này khỏi tin đăng?')) return
+    try {
+      await postApi.deleteImage(editingId, imageId)
+      // Refresh existing images list
+      setExistingImages(existingImages.filter(img => img.imageId !== imageId))
+    } catch (err) {
+      alert('Xóa ảnh thất bại.')
+      console.error(err)
+    }
+  }
+
   const handleSavePost = async (e) => {
     e.preventDefault()
     if (!form.roomId) {
@@ -160,10 +290,10 @@ export default function PostsPage() {
     try {
       setSaving(true)
       setError('')
+      setSaveStatusText(editingId ? 'Đang cập nhật tin đăng...' : 'Đang tạo tin đăng...')
 
       const formatLocalDateTime = (str) => {
         if (!str) return null
-        // Đảm bảo định dạng YYYY-MM-DDTHH:mm:ss không chứa múi giờ (Z) để Spring Boot LocalDateTime đọc được
         if (str.includes('Z')) return str.substring(0, 19)
         const parts = str.split(':')
         if (parts.length === 2) return `${str}:00`
@@ -179,17 +309,35 @@ export default function PostsPage() {
         expiresAt: formatLocalDateTime(form.expiresAt),
       }
 
+      let savedPostId = editingId
       if (editingId) {
         await postApi.update(editingId, postData)
       } else {
-        await postApi.create(postData)
+        const res = await postApi.create(postData)
+        const resData = res.data?.data !== undefined ? res.data.data : res.data
+        savedPostId = resData.postId
       }
+
+      // Upload selected files
+      if (selectedFiles.length > 0) {
+        for (let i = 0; i < selectedFiles.length; i++) {
+          setSaveStatusText(`Đang tải ảnh lên (${i + 1}/${selectedFiles.length})...`)
+          await postApi.uploadImage(savedPostId, selectedFiles[i])
+        }
+      }
+
+      // Clean up object URLs
+      filePreviews.forEach(url => URL.revokeObjectURL(url))
+      setSelectedFiles([])
+      setFilePreviews([])
+
       setShowFormModal(false)
       fetchPosts()
     } catch (err) {
       setError(err.response?.data?.message || 'Có lỗi xảy ra khi lưu tin đăng.')
     } finally {
       setSaving(false)
+      setSaveStatusText('')
     }
   }
 
@@ -341,13 +489,29 @@ export default function PostsPage() {
                       <div className="mt-4 pt-4 border-t border-surface-100 grid grid-cols-2 gap-4 text-xs text-surface-500">
                         <div>
                           <p className="text-surface-400">Phòng đăng tin</p>
-                          <p className="font-semibold text-surface-700 mt-0.5">Phòng {post.roomId}</p>
+                          <p className="font-semibold text-surface-700 mt-0.5">Phòng {post.room?.roomNumber || post.roomId}</p>
                         </div>
                         <div>
                           <p className="text-surface-400">Ngày đăng</p>
                           <p className="font-medium text-surface-700 mt-0.5">{formatDate(post.publishedAt)}</p>
                         </div>
                       </div>
+
+                      {post.room?.amenities?.length > 0 && (
+                        <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-surface-100/70 pt-3">
+                          {post.room.amenities.slice(0, 3).map((a) => (
+                            <span key={a.amenityId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-50 border border-surface-150 rounded-lg text-[10px] text-surface-500 font-medium">
+                              <AmenityIcon iconName={a.icon} showBg={false} size={10} />
+                              {a.name}
+                            </span>
+                          ))}
+                          {post.room.amenities.length > 3 && (
+                            <span className="text-[10px] text-surface-400 font-medium self-center ml-1">
+                              +{post.room.amenities.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Actions */}
                       <div className="mt-6 flex items-center gap-2">
@@ -433,6 +597,28 @@ export default function PostsPage() {
             </div>
           </div>
 
+          {selectedRoomDetails?.amenities?.length > 0 && (
+            <div className="animate-fade-in">
+              <label className="block text-sm font-semibold text-surface-700 mb-1.5">Tiện ích đi kèm phòng (hiển thị riêng trong tin đăng)</label>
+              <div className="flex flex-wrap gap-2 p-3 bg-surface-50 border border-surface-150 rounded-xl">
+                {selectedRoomDetails.amenities.map((a) => (
+                  <span
+                    key={a.amenityId}
+                    className="flex items-center gap-1 px-2.5 py-1 bg-white border border-surface-200 rounded-lg text-xs text-surface-600 shadow-sm"
+                  >
+                    <AmenityIcon iconName={a.icon} showBg={false} size={14} className="mr-0.5" />
+                    {a.name}
+                    {a.monthlyFee > 0 && (
+                      <span className="text-surface-400 ml-0.5 text-[10px]">
+                        ({formatCurrency(a.monthlyFee)})
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-surface-700 mb-1.5">Tiêu đề tin đăng</label>
             <input
@@ -454,6 +640,68 @@ export default function PostsPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all resize-none"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-surface-700 mb-1.5 font-semibold">Hình ảnh tin đăng</label>
+
+            {/* Grid of previews */}
+            {((editingId && existingImages.length > 0) || filePreviews.length > 0) && (
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 mb-3">
+                {/* Existing Images */}
+                {editingId && existingImages.map((img) => (
+                  <div key={img.imageId} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
+                    <img
+                      src={getAssetUrl(img.postImageUrl)}
+                      alt="Existing image"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteExistingImage(img.imageId)}
+                      className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                      title="Xoa anh"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+
+                {/* Newly Selected Previews */}
+                {filePreviews.map((previewUrl, index) => (
+                  <div key={previewUrl} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
+                    <img
+                      src={previewUrl}
+                      alt="New preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-primary-600/90 text-white text-[9px] font-bold rounded">Mới</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSelectedFile(index)}
+                      className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                      title="Bo chon"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* File Upload Trigger */}
+            <div className="border-2 border-dashed border-surface-200 hover:border-primary-400 hover:bg-surface-50/50 rounded-xl p-4 flex flex-col items-center justify-center bg-surface-50 cursor-pointer relative group transition-all">
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={handleFileChange}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+              <Upload className="text-surface-400 group-hover:text-primary-500 mb-1 transition-colors" size={20} />
+              <p className="text-xs font-semibold text-surface-700">Nhấp để chọn ảnh tải lên</p>
+              <p className="text-[10px] text-surface-400 mt-0.5">Tải lên nhiều file ảnh PNG, JPG, JPEG (tối đa 5MB/file)</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -491,7 +739,13 @@ export default function PostsPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-surface-150">
+          <div className="flex justify-end gap-3 pt-4 border-t border-surface-150 items-center">
+            {saveStatusText && (
+              <span className="text-xs text-primary-600 animate-pulse flex items-center gap-1.5 mr-auto">
+                <span className="h-2 w-2 rounded-full bg-primary-600 animate-ping" />
+                {saveStatusText}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setShowFormModal(false)}

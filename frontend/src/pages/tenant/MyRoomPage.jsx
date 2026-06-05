@@ -8,6 +8,7 @@ import { contractApi } from '../../api/contractApi'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
+import AmenityIcon from '../../components/ui/AmenityIcon'
 
 export default function MyRoomPage() {
   const { user } = useAuth()
@@ -134,7 +135,7 @@ export default function MyRoomPage() {
                         key={a.amenityId}
                         className="flex items-center gap-1.5 px-3 py-2 bg-primary-50 border border-primary-100 rounded-xl text-sm"
                       >
-                        {a.icon && <span>{a.icon}</span>}
+                        <AmenityIcon iconName={a.icon} showBg={false} size={16} />
                         <span className="text-primary-700 font-medium">{a.name}</span>
                         {a.monthlyFee > 0 && (
                           <span className="text-primary-400 text-xs">

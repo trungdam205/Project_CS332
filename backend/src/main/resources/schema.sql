@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS `Room` (
     `room_number`     VARCHAR(20)     NOT NULL,
     `area_sqm`        DECIMAL(5,2)    NOT NULL,
     `max_capacity`    TINYINT         NOT NULL DEFAULT 1,
+    `bedrooms`        TINYINT         NOT NULL DEFAULT 1,
     `base_price`      DECIMAL(12,0)   NOT NULL,
     `elec_price_kwh`  DECIMAL(8,0)    NOT NULL,
     `water_price_m3`  DECIMAL(8,0)    NOT NULL,

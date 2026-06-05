@@ -100,6 +100,9 @@ public class RoomServiceImpl implements RoomService {
         room.setRoomNumber(request.getRoomNumber());
         room.setAreaSqm(request.getAreaSqm());
         room.setMaxCapacity(request.getMaxCapacity());
+        if (request.getBedrooms() != null) {
+            room.setBedrooms(request.getBedrooms());
+        }
 
         // Gán giá trị thô từ Request xuống (DB nhận null nếu truyền null)
         room.setBasePrice(request.getBasePrice());
@@ -155,6 +158,9 @@ public class RoomServiceImpl implements RoomService {
         room.setRoomNumber(request.getRoomNumber());
         room.setAreaSqm(request.getAreaSqm());
         room.setMaxCapacity(request.getMaxCapacity());
+        if (request.getBedrooms() != null) {
+            room.setBedrooms(request.getBedrooms());
+        }
         room.setBasePrice(request.getBasePrice());
         room.setElecPriceKwh(request.getElecPriceKwh());
         room.setWaterPriceM3(request.getWaterPriceM3());
