@@ -48,9 +48,96 @@ export default function PropertiesPage() {
   // Delete confirm
   const [deleteTarget, setDeleteTarget] = useState(null)
 
+  // Vietnam Administrative Division States
+  const [provinces, setProvinces] = useState([])
+  const [districts, setDistricts] = useState([])
+  const [wards, setWards] = useState([])
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState('')
+  const [selectedDistrictCode, setSelectedDistrictCode] = useState('')
+  const [selectedWardCode, setSelectedWardCode] = useState('')
+  const [loadingProvinces, setLoadingProvinces] = useState(false)
+  const [loadingDistricts, setLoadingDistricts] = useState(false)
+  const [loadingWards, setLoadingWards] = useState(false)
+
   useEffect(() => {
     fetchProperties()
+    loadProvinces()
   }, [])
+
+  const loadProvinces = async () => {
+    try {
+      setLoadingProvinces(true)
+      const res = await fetch('https://provinces.open-api.vn/api/v1/p/')
+      const data = await res.json()
+      setProvinces(Array.isArray(data) ? data : [])
+    } catch (err) {
+      console.error('Failed to load provinces:', err)
+    } finally {
+      setLoadingProvinces(false)
+    }
+  }
+
+  const handleProvinceChange = async (provCode) => {
+    setSelectedProvinceCode(provCode)
+    setDistricts([])
+    setSelectedDistrictCode('')
+    setWards([])
+    setSelectedWardCode('')
+    
+    if (!provCode) {
+      setForm(prev => ({ ...prev, city: '', district: '', ward: '' }))
+      return
+    }
+
+    const prov = provinces.find(p => String(p.code) === String(provCode))
+    setForm(prev => ({ ...prev, city: prov ? prov.name : '', district: '', ward: '' }))
+
+    setLoadingDistricts(true)
+    try {
+      const res = await fetch(`https://provinces.open-api.vn/api/v1/p/${provCode}?depth=2`)
+      const data = await res.json()
+      setDistricts(data.districts || [])
+    } catch (err) {
+      console.error('Failed to fetch districts:', err)
+    } finally {
+      setLoadingDistricts(false)
+    }
+  }
+
+  const handleDistrictChange = async (distCode) => {
+    setSelectedDistrictCode(distCode)
+    setWards([])
+    setSelectedWardCode('')
+
+    if (!distCode) {
+      setForm(prev => ({ ...prev, district: '', ward: '' }))
+      return
+    }
+
+    const dist = districts.find(d => String(d.code) === String(distCode))
+    setForm(prev => ({ ...prev, district: dist ? dist.name : '', ward: '' }))
+
+    setLoadingWards(true)
+    try {
+      const res = await fetch(`https://provinces.open-api.vn/api/v1/d/${distCode}?depth=2`)
+      const data = await res.json()
+      setWards(data.wards || [])
+    } catch (err) {
+      console.error('Failed to fetch wards:', err)
+    } finally {
+      setLoadingWards(false)
+    }
+  }
+
+  const handleWardChange = (wardCode) => {
+    setSelectedWardCode(wardCode)
+    if (!wardCode) {
+      setForm(prev => ({ ...prev, ward: '' }))
+      return
+    }
+    const w = wards.find(ward => String(ward.code) === String(wardCode))
+    setForm(prev => ({ ...prev, ward: w ? w.name : '' }))
+  }
 
   const fetchProperties = async () => {
     try {
@@ -87,10 +174,15 @@ export default function PropertiesPage() {
   const openCreate = () => {
     setEditingId(null)
     setForm({ ...emptyForm })
+    setSelectedProvinceCode('')
+    setDistricts([])
+    setSelectedDistrictCode('')
+    setWards([])
+    setSelectedWardCode('')
     setShowModal(true)
   }
 
-  const openEdit = (property) => {
+  const openEdit = async (property) => {
     setEditingId(property.propertyId)
     setForm({
       name: property.name || '',
@@ -101,11 +193,66 @@ export default function PropertiesPage() {
       type: property.type || 'studio',
     })
     setShowModal(true)
+
+    // Prepopulate cascaded address selectors if matching options exist
+    if (property.city) {
+      let matchedProv = provinces.find(p => p.name === property.city)
+      
+      let currentProvinces = provinces
+      if (currentProvinces.length === 0) {
+        try {
+          const res = await fetch('https://provinces.open-api.vn/api/v1/p/')
+          currentProvinces = await res.json()
+          setProvinces(Array.isArray(currentProvinces) ? currentProvinces : [])
+          matchedProv = currentProvinces.find(p => p.name === property.city)
+        } catch (err) {
+          console.error(err)
+        }
+      }
+
+      if (matchedProv) {
+        setSelectedProvinceCode(matchedProv.code)
+        setLoadingDistricts(true)
+        try {
+          const res = await fetch(`https://provinces.open-api.vn/api/v1/p/${matchedProv.code}?depth=2`)
+          const data = await res.json()
+          const distList = data.districts || []
+          setDistricts(distList)
+
+          if (property.district) {
+            const matchedDist = distList.find(d => d.name === property.district)
+            if (matchedDist) {
+              setSelectedDistrictCode(matchedDist.code)
+              setLoadingWards(true)
+              const wRes = await fetch(`https://provinces.open-api.vn/api/v1/d/${matchedDist.code}?depth=2`)
+              const wData = await wRes.json()
+              const wardList = wData.wards || []
+              setWards(wardList)
+
+              if (property.ward) {
+                const matchedWard = wardList.find(w => w.name === property.ward)
+                if (matchedWard) {
+                  setSelectedWardCode(matchedWard.code)
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Error fetching details for edit prepopulate:', err)
+        } finally {
+          setLoadingDistricts(false)
+          setLoadingWards(false)
+        }
+      }
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!form.name.trim() || !form.street.trim()) return
+    if (!form.name.trim() || !form.street.trim() || !form.city.trim() || !form.district.trim() || !form.ward.trim()) {
+      alert('Vui lòng nhập đầy đủ thông tin tên và địa chỉ khu trọ.')
+      return
+    }
 
     try {
       setSaving(true)
@@ -301,44 +448,116 @@ export default function PropertiesPage() {
             <h4 className="text-xs font-semibold text-surface-450 uppercase tracking-wider mb-3">Địa chỉ khu trọ</h4>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Thành phố */}
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Đường / Số nhà <span className="text-danger-500">*</span></label>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">
+                  Thành phố <span className="text-danger-500">*</span>
+                </label>
+                {provinces.length > 0 ? (
+                  <select
+                    value={selectedProvinceCode}
+                    onChange={(e) => handleProvinceChange(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white"
+                  >
+                    <option value="">-- Chọn Thành phố --</option>
+                    {provinces.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={form.city}
+                    onChange={(e) => handleChange('city', e.target.value)}
+                    placeholder="VD: TP. Hồ Chí Minh"
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                  />
+                )}
+              </div>
+
+              {/* Quận / Huyện */}
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">
+                  Quận / Huyện <span className="text-danger-500">*</span>
+                </label>
+                {provinces.length > 0 ? (
+                  <select
+                    value={selectedDistrictCode}
+                    onChange={(e) => handleDistrictChange(e.target.value)}
+                    disabled={!selectedProvinceCode || loadingDistricts}
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50"
+                  >
+                    <option value="">
+                      {loadingDistricts ? 'Đang tải...' : '-- Chọn Quận / Huyện --'}
+                    </option>
+                    {districts.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={form.district}
+                    onChange={(e) => handleChange('district', e.target.value)}
+                    placeholder="VD: Quận 5"
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                  />
+                )}
+              </div>
+
+              {/* Phường / Xã */}
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">
+                  Phường / Xã <span className="text-danger-500">*</span>
+                </label>
+                {provinces.length > 0 ? (
+                  <select
+                    value={selectedWardCode}
+                    onChange={(e) => handleWardChange(e.target.value)}
+                    disabled={!selectedDistrictCode || loadingWards}
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50"
+                  >
+                    <option value="">
+                      {loadingWards ? 'Đang tải...' : '-- Chọn Phường / Xã --'}
+                    </option>
+                    {wards.map((w) => (
+                      <option key={w.code} value={w.code}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={form.ward}
+                    onChange={(e) => handleChange('ward', e.target.value)}
+                    placeholder="VD: Phường 1"
+                    required
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                  />
+                )}
+              </div>
+
+              {/* Đường / Số nhà */}
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">
+                  Đường / Số nhà <span className="text-danger-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={form.street}
                   onChange={(e) => handleChange('street', e.target.value)}
                   placeholder="VD: 123 Nguyễn Văn Cừ"
                   required
-                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1.5">Phường / Xã</label>
-                <input
-                  type="text"
-                  value={form.ward}
-                  onChange={(e) => handleChange('ward', e.target.value)}
-                  placeholder="VD: Phường 1"
-                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1.5">Quận / Huyện</label>
-                <input
-                  type="text"
-                  value={form.district}
-                  onChange={(e) => handleChange('district', e.target.value)}
-                  placeholder="VD: Quận 5"
-                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1.5">Thành phố</label>
-                <input
-                  type="text"
-                  value={form.city}
-                  onChange={(e) => handleChange('city', e.target.value)}
-                  placeholder="VD: TP. Hồ Chí Minh"
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
                 />
               </div>
