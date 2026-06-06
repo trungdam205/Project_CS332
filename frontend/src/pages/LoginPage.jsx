@@ -201,36 +201,38 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Role selector tab: Khách thuê / Chủ trọ */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-surface-450 uppercase tracking-wider">Vai trò của bạn</label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => handleRoleChange('tenant')}
-                className={`py-3 px-4 border rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
-                  form.role === 'tenant'
-                    ? 'border-primary-500 bg-primary-50/50 text-primary-600 shadow-sm'
-                    : 'border-surface-200 bg-white text-surface-600 hover:bg-surface-50'
-                }`}
-              >
-                <Home size={15} />
-                KHÁCH THUÊ
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleChange('owner')}
-                className={`py-3 px-4 border rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
-                  form.role === 'owner'
-                    ? 'border-primary-500 bg-primary-50/50 text-primary-600 shadow-sm'
-                    : 'border-surface-200 bg-white text-surface-600 hover:bg-surface-50'
-                }`}
-              >
-                <Building2 size={15} />
-                CHỦ TRỌ
-              </button>
+          {/* Role selector tab: Khách thuê / Chủ trọ (Only shown during register) */}
+          {!isLogin && (
+            <div className="space-y-2 animate-fade-in">
+              <label className="text-xs font-bold text-surface-450 uppercase tracking-wider">Vai trò của bạn</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleRoleChange('tenant')}
+                  className={`py-3 px-4 border rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
+                    form.role === 'tenant'
+                      ? 'border-primary-500 bg-primary-50/50 text-primary-600 shadow-sm'
+                      : 'border-surface-200 bg-white text-surface-600 hover:bg-surface-50'
+                  }`}
+                >
+                  <Home size={15} />
+                  KHÁCH THUÊ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRoleChange('owner')}
+                  className={`py-3 px-4 border rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
+                    form.role === 'owner'
+                      ? 'border-primary-500 bg-primary-50/50 text-primary-600 shadow-sm'
+                      : 'border-surface-200 bg-white text-surface-600 hover:bg-surface-50'
+                  }`}
+                >
+                  <Building2 size={15} />
+                  CHỦ TRỌ
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">

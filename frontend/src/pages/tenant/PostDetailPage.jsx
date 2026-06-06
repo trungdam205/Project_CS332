@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Calendar, Clock, MapPin, Maximize2, BedDouble, Zap, Droplets,
@@ -34,6 +34,104 @@ export default function PostDetailPage() {
   const [suggestions, setSuggestions] = useState([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
 
+  const scrollRef = useRef(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const dragStart = useRef(0)
+  const scrollStart = useRef(0)
+  const isHovered = useRef(false)
+
+  // Auto-scroll and drag scroll hook
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container || suggestions.length === 0) return
+
+    let intervalId = null
+    const speed = 1 // pixels per tick
+    const tickTime = 30 // ms
+
+    const startAutoScroll = () => {
+      if (intervalId) return
+      intervalId = setInterval(() => {
+        if (!container || isHovered.current || isDragging) return
+        
+        container.scrollLeft += speed
+      }, tickTime)
+    }
+
+    const stopAutoScroll = () => {
+      if (intervalId) {
+        clearInterval(intervalId)
+        intervalId = null
+      }
+    }
+
+    // Initialize position to the middle of the double array to support drag in both directions
+    const halfWidth = container.scrollWidth / 2
+    if (halfWidth > 0 && container.scrollLeft === 0) {
+      container.scrollLeft = halfWidth
+    }
+
+    startAutoScroll()
+
+    // Seamless wrapping scroll event listener
+    const handleScroll = () => {
+      const hw = container.scrollWidth / 2
+      if (hw <= 0) return
+      if (container.scrollLeft >= hw * 1.5) {
+        container.scrollLeft -= hw
+      } else if (container.scrollLeft <= hw * 0.5) {
+        container.scrollLeft += hw
+      }
+    }
+    container.addEventListener('scroll', handleScroll)
+
+    // Mouse drag handlers
+    const handleMouseDown = (e) => {
+      setIsDragging(true)
+      dragStart.current = e.pageX - container.offsetLeft
+      scrollStart.current = container.scrollLeft
+    }
+
+    const handleMouseMove = (e) => {
+      if (!isDragging) return
+      e.preventDefault()
+      const x = e.pageX - container.offsetLeft
+      const walk = (x - dragStart.current) * 1.5
+      container.scrollLeft = scrollStart.current - walk
+    }
+
+    const handleMouseUpOrLeave = () => {
+      setIsDragging(false)
+    }
+
+    container.addEventListener('mousedown', handleMouseDown)
+    container.addEventListener('mousemove', handleMouseMove)
+    container.addEventListener('mouseup', handleMouseUpOrLeave)
+    container.addEventListener('mouseleave', handleMouseUpOrLeave)
+
+    // Mouse hover handlers
+    const handleMouseEnter = () => {
+      isHovered.current = true
+    }
+    const handleMouseLeaveContainer = () => {
+      isHovered.current = false
+    }
+
+    container.addEventListener('mouseenter', handleMouseEnter)
+    container.addEventListener('mouseleave', handleMouseLeaveContainer)
+
+    return () => {
+      stopAutoScroll()
+      container.removeEventListener('scroll', handleScroll)
+      container.removeEventListener('mousedown', handleMouseDown)
+      container.removeEventListener('mousemove', handleMouseMove)
+      container.removeEventListener('mouseup', handleMouseUpOrLeave)
+      container.removeEventListener('mouseleave', handleMouseUpOrLeave)
+      container.removeEventListener('mouseenter', handleMouseEnter)
+      container.removeEventListener('mouseleave', handleMouseLeaveContainer)
+    }
+  }, [suggestions, isDragging])
+
   const fetchSuggestions = async (currentPost, currentRoom, currentProperty) => {
     try {
       setSuggestionsLoading(true)
@@ -43,15 +141,57 @@ export default function PostDetailPage() {
       if (!Array.isArray(allPosts)) return
 
       // Exclude current post
-      let list = allPosts.filter(p => p.postId !== currentPost.postId)
+      const filteredPosts = allPosts.filter(p => p.postId !== currentPost.postId)
 
       const currentPropId = currentRoom?.propertyId || currentProperty?.propertyId
       const currentDistrict = currentProperty?.district?.toLowerCase()?.trim()
       const currentCity = currentProperty?.city?.toLowerCase()?.trim()
 
+      // Limit candidates to avoid too many requests
+      const candidates = filteredPosts.slice(0, 30)
+      const roomCache = {}
+      const propertyCache = {}
+
+      const enrichedCandidates = await Promise.all(
+        candidates.map(async (p) => {
+          try {
+            let pRoom = roomCache[p.roomId]
+            if (!pRoom) {
+              const roomRes = await roomApi.getById(p.roomId)
+              pRoom = roomRes.data?.data || roomRes.data
+              roomCache[p.roomId] = pRoom
+            }
+
+            let pProp = null
+            if (pRoom?.propertyId) {
+              pProp = propertyCache[pRoom.propertyId]
+              if (!pProp) {
+                const propRes = await propertyApi.getById(pRoom.propertyId)
+                pProp = propRes.data?.data || propRes.data
+                propertyCache[pRoom.propertyId] = pProp
+              }
+            }
+
+            return {
+              ...p,
+              room: pRoom,
+              property: pProp
+            }
+          } catch (err) {
+            console.error(`Failed to enrich post ${p.postId}:`, err)
+            return {
+              ...p,
+              room: null,
+              property: null
+            }
+          }
+        })
+      )
+
       const getPriority = (p) => {
         const pRoom = p.room
         const pProp = p.property
+        if (!pRoom || !pProp) return 0
         
         // 1. Same property, room is available
         const isSameProperty = currentPropId && pProp?.propertyId === currentPropId
@@ -70,7 +210,7 @@ export default function PostDetailPage() {
         return 0
       }
 
-      list = list
+      const list = enrichedCandidates
         .map(p => ({ post: p, priority: getPriority(p) }))
         .filter(item => item.priority > 0)
         .sort((a, b) => b.priority - a.priority)
@@ -174,10 +314,10 @@ export default function PostDetailPage() {
         <div className="p-6 bg-danger-50 border border-danger-200 rounded-2xl">
           <p className="text-danger-600 font-medium mb-3">{error}</p>
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => navigate('/tenant')}
             className="flex items-center gap-2 mx-auto text-sm text-primary-600 hover:text-primary-700"
           >
-            <ArrowLeft size={16} /> Quay lại
+            <ArrowLeft size={16} /> Quay lại tìm kiếm
           </button>
         </div>
       </div>
@@ -190,7 +330,7 @@ export default function PostDetailPage() {
     <div className="animate-fade-in max-w-5xl mx-auto">
       {/* Back button */}
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => navigate('/tenant')}
         className="flex items-center gap-2 text-sm text-surface-500 hover:text-primary-600 mb-5 transition-colors"
       >
         <ArrowLeft size={18} /> Quay lại tìm kiếm
@@ -428,14 +568,28 @@ export default function PostDetailPage() {
 
       {/* Suggestions Section */}
       {suggestions.length > 0 && (
-        <div className="pt-8 border-t border-surface-200 animate-fade-in">
+        <div className="pt-8 border-t border-surface-200 animate-fade-in overflow-hidden">
+          <style dangerouslySetInnerHTML={{__html: `
+            .no-scrollbar::-webkit-scrollbar {
+              display: none;
+            }
+          `}} />
+          
           <div className="mb-6">
             <h2 className="text-xl font-bold text-surface-900">Gợi ý phòng tương tự lân cận</h2>
             <p className="text-sm text-surface-500 mt-1">Các căn phòng trống khác ở cùng khu vực hoặc thuộc cùng khu trọ</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {suggestions.map((item) => {
+          <div 
+            ref={scrollRef}
+            className="flex gap-6 overflow-x-auto no-scrollbar py-4 select-none cursor-grab active:cursor-grabbing"
+            style={{ 
+              scrollBehavior: 'auto',
+              msOverflowStyle: 'none',
+              scrollbarWidth: 'none'
+            }}
+          >
+            {[...suggestions, ...suggestions].map((item, index) => {
               const coverImage = item.images?.length > 0
                 ? getAssetUrl(item.images.sort((a, b) => a.sortOrder - b.sortOrder)[0]?.postImageUrl)
                 : null
@@ -443,12 +597,12 @@ export default function PostDetailPage() {
 
               return (
                 <div
-                  key={item.postId}
+                  key={`${item.postId}-${index}`}
                   onClick={() => {
-                    navigate(`/posts/${item.postId}`)
+                    navigate(`/tenant/posts/${item.postId}`)
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
-                  className="bg-white rounded-3xl border border-surface-200 overflow-hidden hover:shadow-lg transition-all p-4 flex flex-col justify-between cursor-pointer group shadow-sm animate-fade-in"
+                  className="w-[280px] sm:w-[320px] shrink-0 bg-white rounded-3xl border border-surface-200 overflow-hidden hover:shadow-lg transition-all p-4 flex flex-col justify-between cursor-pointer group shadow-sm"
                 >
                   <div>
                     {/* Image */}

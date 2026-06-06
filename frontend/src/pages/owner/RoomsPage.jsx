@@ -249,7 +249,7 @@ export default function RoomsPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-surface-100 p-12 text-center">
           <DoorOpen size={48} className="text-surface-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-surface-700">Chưa có phòng nào</h3>
-          <p className="text-sm text-surface-400 mt-1">Khu trọ "{selectedProperty?.name}" chưa có phòng</p>
+          <p className="text-sm text-surface-400 mt-1">Khu trọ {selectedProperty?.name} chưa có phòng</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
