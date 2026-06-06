@@ -275,6 +275,7 @@ export default function ChatPage() {
   const [mobileView, setMobileView] = useState('list') // 'list' or 'chat'
   
   const messagesEndRef = useRef(null)
+  const inputRef = useRef(null)
   const processedAutoSends = useRef(new Set())
   const pendingConvoIdRef = useRef(null)
   const pendingAutoSendPostIdRef = useRef(null)
@@ -420,6 +421,11 @@ export default function ChatPage() {
     setChatError('')
     setMobileView('chat')
     fetchMessages(convo.conversationId, true)
+    
+    // Autofocus input box when selecting conversation
+    setTimeout(() => {
+      inputRef.current?.focus()
+    }, 100)
   }
 
   const sendAutomaticMessage = async (convoId, postId) => {
@@ -436,7 +442,7 @@ export default function ChatPage() {
 
   const handleSendMessage = async (e) => {
     e.preventDefault()
-    if (!messageText.trim() || !selectedConvo) return
+    if (sending || !messageText.trim() || !selectedConvo) return
 
     const content = messageText.trim()
     setMessageText('')
@@ -451,9 +457,15 @@ export default function ChatPage() {
       fetchConversations()
     } catch (err) {
       console.error('Error sending message:', err)
+      // Restore input text so they don't have to retype
+      setMessageText(content)
       setChatError('Gửi tin nhắn thất bại. Vui lòng thử lại.')
     } finally {
       setSending(false)
+      // Refocus input field
+      setTimeout(() => {
+        inputRef.current?.focus()
+      }, 50)
     }
   }
 
@@ -753,12 +765,12 @@ export default function ChatPage() {
               className="p-4 border-t border-surface-200 flex gap-2.5 items-center shrink-0 bg-white"
             >
               <input
+                ref={inputRef}
                 type="text"
                 placeholder="Nhập tin nhắn..."
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 className="flex-1 px-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
-                disabled={sending}
               />
               <button
                 type="submit"
