@@ -182,6 +182,13 @@ export default function ContractsPage() {
       return
     }
 
+    const start = new Date(form.startDate)
+    const end = new Date(form.endDate)
+    if (end <= start) {
+      setError('Ngày kết thúc hợp đồng phải sau ngày bắt đầu!')
+      return
+    }
+
     const selectedRoom = rooms.find((r) => r.roomId === Number(form.roomId))
     if (selectedRoom && selectedRoom.status?.toLowerCase() === 'unavailable') {
       setError('Phòng này đã được cho thuê và ở trạng thái không khả dụng (unavailable). Không thể tạo hợp đồng mới!')
