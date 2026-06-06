@@ -44,12 +44,14 @@ public class ChatResponse {
         private Long userId;
         private String fullName;
         private String avatarUrl;
+        private boolean deleted;
 
         public static ParticipantDto from(com.trosmart.backend.entity.User u) {
             return ParticipantDto.builder()
                     .userId(u.getUserId())
                     .fullName(u.getFullName())
                     .avatarUrl(u.getAvatarUrl())
+                    .deleted(u.isDeleted())
                     .build();
         }
     }

@@ -590,14 +590,21 @@ export default function ChatPage() {
                         {partner?.fullName?.substring(0, 1).toUpperCase()}
                       </div>
                     )}
-                    <span className="absolute bottom-0 right-0 w-3 h-3 bg-accent-500 border-2 border-white rounded-full" />
+                    <span className={`absolute bottom-0 right-0 w-3 h-3 border-2 border-white rounded-full ${
+                      partner?.deleted ? 'bg-surface-300' : 'bg-accent-500'
+                    }`} />
                   </div>
 
                   {/* Text details */}
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start">
-                      <span className="font-semibold text-sm text-surface-900 truncate">
+                      <span className="font-semibold text-sm text-surface-900 truncate flex items-center gap-1.5">
                         {partner?.fullName}
+                        {partner?.deleted && (
+                          <span className="px-1.5 py-0.5 bg-surface-100 text-surface-450 border border-surface-200 text-[9px] font-semibold rounded-md shrink-0">
+                            Đã khóa/Xóa
+                          </span>
+                        )}
                       </span>
                       {convo.lastMessageAt && (
                         <span className="text-[10px] text-surface-400 shrink-0 mt-0.5">
@@ -660,7 +667,9 @@ export default function ChatPage() {
                       {getOtherParticipant(selectedConvo)?.fullName?.substring(0, 1).toUpperCase()}
                     </div>
                   )}
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-accent-500 border-2 border-white rounded-full" />
+                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 border-2 border-white rounded-full ${
+                    getOtherParticipant(selectedConvo)?.deleted ? 'bg-surface-300' : 'bg-accent-500'
+                  }`} />
                 </div>
                 <div className="truncate">
                   <div className="flex items-center gap-2">
@@ -671,10 +680,17 @@ export default function ChatPage() {
                       ID: {getOtherParticipant(selectedConvo)?.userId}
                     </span>
                   </div>
-                  <span className="text-[10px] text-accent-600 flex items-center gap-1 font-medium mt-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent-500 animate-pulse" />
-                    Đang hoạt động
-                  </span>
+                  {getOtherParticipant(selectedConvo)?.deleted ? (
+                    <span className="text-[10px] text-surface-400 flex items-center gap-1 font-medium mt-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-surface-300" />
+                      Hiện không liên lạc được
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-accent-600 flex items-center gap-1 font-medium mt-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent-500 animate-pulse" />
+                      Đang hoạt động
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -797,14 +813,15 @@ export default function ChatPage() {
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Nhập tin nhắn..."
+                disabled={getOtherParticipant(selectedConvo)?.deleted}
+                placeholder={getOtherParticipant(selectedConvo)?.deleted ? "Tài khoản này hiện không liên lạc được" : "Nhập tin nhắn..."}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="flex-1 px-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                className="flex-1 px-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <button
                 type="submit"
-                disabled={sending || !messageText.trim()}
+                disabled={sending || !messageText.trim() || getOtherParticipant(selectedConvo)?.deleted}
                 className="p-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 transition-colors shrink-0 shadow-lg shadow-primary-500/15"
               >
                 <Send size={16} />
