@@ -29,6 +29,8 @@ import { formatDate } from '../../utils/formatDate'
 export default function MyBillsPage() {
   const { user } = useAuth()
   const [bills, setBills] = useState([])
+  const [myRooms, setMyRooms] = useState([])
+  const [selectedRoomId, setSelectedRoomId] = useState('all')
   const [hasRoom, setHasRoom] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -65,18 +67,37 @@ export default function MyBillsPage() {
       setLoading(true)
       setError('')
       
-      // 1. Kiểm tra xem người dùng có hợp đồng hoạt động (phòng thuê) không
-      const contractRes = await contractApi.getActiveForTenant(user.userId)
-      const contract = contractRes.data?.data || contractRes.data
+      // 1. Lấy tất cả hợp đồng đang hoạt động của khách thuê này
+      const contractRes = await contractApi.getActiveListForTenant(user.userId)
+      const contracts = contractRes.data?.data || contractRes.data || []
       
-      if (contract && contract.status === 'active' && (contract.roomId || contract.room_id)) {
+      const activeContracts = Array.isArray(contracts)
+        ? contracts.filter(c => c.status === 'active')
+        : []
+      
+      if (activeContracts.length > 0) {
         setHasRoom(true)
-        // 2. Tải hóa đơn nếu đã có phòng thuê
+        
+        // 2. Tải thông tin chi tiết tất cả các phòng để lấy số phòng
+        const roomPromises = activeContracts.map(async (c) => {
+          try {
+            const roomRes = await roomApi.getById(c.roomId || c.room_id)
+            return roomRes.data?.data || roomRes.data
+          } catch (err) {
+            console.error('Error fetching room detail:', err)
+            return null
+          }
+        })
+        const roomDataList = await Promise.all(roomPromises)
+        setMyRooms(roomDataList.filter(r => r !== null))
+        
+        // 3. Tải toàn bộ hóa đơn của khách thuê
         const res = await billApi.getBillsForTenant(user.userId)
         const list = res.data?.data || res.data
         setBills(Array.isArray(list) ? list : [])
       } else {
         setHasRoom(false)
+        setMyRooms([])
         setBills([])
       }
     } catch (err) {
@@ -170,10 +191,14 @@ export default function MyBillsPage() {
     )
   }
 
-  const unpaidBills = bills.filter(b => b.status?.toLowerCase() === 'unpaid' || b.status?.toLowerCase() === 'overdue')
+  const filteredBills = selectedRoomId === 'all'
+    ? bills
+    : bills.filter(b => b.roomId === Number(selectedRoomId) || b.room_id === Number(selectedRoomId))
+
+  const unpaidBills = filteredBills.filter(b => b.status?.toLowerCase() === 'unpaid' || b.status?.toLowerCase() === 'overdue')
   const totalUnpaid = unpaidBills.reduce((acc, curr) => acc + Number(curr.totalAmount || 0), 0)
 
-  const latestBill = bills.length > 0 ? bills[0] : null
+  const latestBill = filteredBills.length > 0 ? filteredBills[0] : null
   
   const getLatestBillCardInfo = () => {
     if (!latestBill) {
@@ -409,6 +434,29 @@ export default function MyBillsPage() {
       ) : (
         /* BILLS DASHBOARD LIST */
         <>
+          {myRooms.length > 1 && (
+            <div className="bg-white border border-surface-200 p-4 rounded-2xl mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden animate-fade-in">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-accent-500 animate-ping shrink-0" />
+                <span className="text-xs sm:text-sm font-semibold text-surface-800">
+                  Lọc hóa đơn theo phòng trọ:
+                </span>
+              </div>
+              <select
+                value={selectedRoomId}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="px-4 py-2 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-xs sm:text-sm font-semibold transition-all cursor-pointer w-full sm:w-auto"
+              >
+                <option value="all">Tất cả các phòng</option>
+                {myRooms.map((r) => (
+                  <option key={r.roomId} value={r.roomId}>
+                    Phòng {r.roomNumber} - {r.propertyName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Summary KPI Banner */}
           <div className="print:hidden">
             <div className={`bg-gradient-to-r ${cardInfo.bg} rounded-3xl p-6 text-white shadow-lg`}>
@@ -448,14 +496,14 @@ export default function MyBillsPage() {
               Lịch sử các hóa đơn phòng trọ
             </h2>
 
-            {bills.length === 0 ? (
+            {filteredBills.length === 0 ? (
               <div className="text-center py-12 text-surface-400 text-sm bg-surface-50 rounded-2xl border border-dashed border-surface-200">
                 <Receipt className="mx-auto text-surface-300 mb-3" size={36} />
-                Bạn hiện tại chưa có hóa đơn nào được tạo.
+                Không có hóa đơn nào phù hợp với bộ lọc.
               </div>
             ) : (
               <div className="space-y-4">
-                {bills.map((b) => (
+                {filteredBills.map((b) => (
                   <div
                     key={b.billId}
                     className="bg-white hover:bg-surface-50/30 border border-surface-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-200 hover:shadow-md"
