@@ -458,7 +458,8 @@ export default function PropertiesPage() {
                     value={selectedProvinceCode}
                     onChange={(e) => handleProvinceChange(e.target.value)}
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white"
+                    disabled={!!editingId}
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
                     <option value="">-- Chọn Thành phố --</option>
                     {provinces.map((p) => (
@@ -474,7 +475,8 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('city', e.target.value)}
                     placeholder="VD: TP. Hồ Chí Minh"
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                    disabled={!!editingId}
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
               </div>
@@ -488,9 +490,9 @@ export default function PropertiesPage() {
                   <select
                     value={selectedDistrictCode}
                     onChange={(e) => handleDistrictChange(e.target.value)}
-                    disabled={!selectedProvinceCode || loadingDistricts}
+                    disabled={!!editingId || !selectedProvinceCode || loadingDistricts}
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50"
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
                     <option value="">
                       {loadingDistricts ? 'Đang tải...' : '-- Chọn Quận / Huyện --'}
@@ -508,7 +510,8 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('district', e.target.value)}
                     placeholder="VD: Quận 5"
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                    disabled={!!editingId}
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
               </div>
@@ -522,9 +525,9 @@ export default function PropertiesPage() {
                   <select
                     value={selectedWardCode}
                     onChange={(e) => handleWardChange(e.target.value)}
-                    disabled={!selectedDistrictCode || loadingWards}
+                    disabled={!!editingId || !selectedDistrictCode || loadingWards}
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50"
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
                     <option value="">
                       {loadingWards ? 'Đang tải...' : '-- Chọn Phường / Xã --'}
@@ -542,7 +545,8 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('ward', e.target.value)}
                     placeholder="VD: Phường 1"
                     required
-                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                    disabled={!!editingId}
+                    className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
               </div>
@@ -558,7 +562,8 @@ export default function PropertiesPage() {
                   onChange={(e) => handleChange('street', e.target.value)}
                   placeholder="VD: 123 Nguyễn Văn Cừ"
                   required
-                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                  disabled={!!editingId}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                 />
               </div>
             </div>

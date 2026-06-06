@@ -62,7 +62,7 @@ public class PostService {
         if (request.getTitle() != null) post.setTitle(request.getTitle());
         if (request.getDescription() != null) post.setDescription(request.getDescription());
         if (request.getStatus() != null) post.setStatus(request.getStatus());
-        if (request.getExpiresAt() != null) post.setExpiresAt(request.getExpiresAt());
+        post.setExpiresAt(request.getExpiresAt());
         
         post.setUpdatedAt(LocalDateTime.now());
         
