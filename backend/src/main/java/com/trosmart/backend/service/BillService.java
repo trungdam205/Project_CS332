@@ -176,6 +176,9 @@ public class BillService {
         }
         if ("paid".equalsIgnoreCase(dbStatus)) {
             bill.setPaidAt(java.time.LocalDateTime.now());
+        } else if ("unpaid".equalsIgnoreCase(dbStatus)) {
+            bill.setPaymentProofUrl(null);
+            bill.setPaidAt(null);
         }
         return monthlyBillRepository.save(bill);
     }

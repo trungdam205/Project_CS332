@@ -185,6 +185,26 @@ function BillProofContextBubble({ billId, isOwner, isMe }) {
     }
   }
 
+  const handleReject = async (e) => {
+    e.stopPropagation()
+    if (!window.confirm('Bạn có chắc chắn muốn từ chối thanh toán hóa đơn này không?')) return
+    try {
+      setConfirming(true)
+      await billApi.updateBillStatus(billId, 'unpaid')
+      alert('Đã từ chối thanh toán hóa đơn thành công!')
+      // Refresh bill details and update cache
+      const res = await billApi.getById(billId)
+      const billData = res.data?.data || res.data
+      billCache[billId] = billData
+      setBill(billData)
+    } catch (err) {
+      console.error(err)
+      alert('Từ chối thanh toán thất bại.')
+    } finally {
+      setConfirming(false)
+    }
+  }
+
   if (loading) {
     return <div className="text-[10px] opacity-70 italic text-left">Đang tải minh chứng thanh toán...</div>
   }
@@ -238,14 +258,24 @@ function BillProofContextBubble({ billId, isOwner, isMe }) {
         )}
 
         {isOwner && isPending && (
-          <button
-            type="button"
-            disabled={confirming}
-            onClick={handleConfirm}
-            className="w-full mt-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold rounded transition-colors cursor-pointer text-center block"
-          >
-            {confirming ? 'Đang duyệt...' : 'Duyệt thanh toán'}
-          </button>
+          <div className="flex gap-2 mt-2.5">
+            <button
+              type="button"
+              disabled={confirming}
+              onClick={handleReject}
+              className="flex-1 py-1 bg-danger-600 hover:bg-danger-700 text-white text-[9px] font-bold rounded transition-colors cursor-pointer text-center block"
+            >
+              Từ chối
+            </button>
+            <button
+              type="button"
+              disabled={confirming}
+              onClick={handleConfirm}
+              className="flex-1 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold rounded transition-colors cursor-pointer text-center block"
+            >
+              {confirming ? 'Đang duyệt...' : 'Duyệt'}
+            </button>
+          </div>
         )}
       </div>
     </div>
