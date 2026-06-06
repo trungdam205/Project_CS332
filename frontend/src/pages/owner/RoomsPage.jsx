@@ -431,25 +431,13 @@ export default function RoomsPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        handleStatusToggle(room)
-                      }}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors cursor-pointer"
-                      title="Đổi trạng thái"
-                    >
-                      <ArrowRightLeft size={13} />
-                      Đổi trạng thái
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
                         handleDeleteRoom(room)
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-lg bg-danger-50 text-danger-600 hover:bg-danger-100 transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-danger-50 text-danger-600 hover:bg-danger-100 transition-colors cursor-pointer"
                       title="Xóa phòng"
                     >
                       <Trash2 size={13} />
-                      Xóa
+                      Xóa phòng
                     </button>
                   </div>
                 </div>

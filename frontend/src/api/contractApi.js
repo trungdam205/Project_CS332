@@ -28,4 +28,7 @@ export const contractApi = {
 
   // Sinh lại OTP cho hợp đồng
   regenerateOtp: (contractId) => api.post(`/api/contracts/${contractId}/regenerate-otp`),
+
+  // Kết thúc hợp đồng đang hoạt động
+  terminate: (contractId) => api.post(`/api/contracts/${contractId}/terminate`),
 }

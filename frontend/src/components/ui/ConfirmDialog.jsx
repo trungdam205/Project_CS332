@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 
-export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, message, confirmText = 'Xác nhận', danger = false }) {
+export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, message, confirmText = 'Xác nhận', cancelText = 'Hủy', danger = false }) {
   if (!isOpen) return null
 
   return (
@@ -20,7 +20,7 @@ export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, messa
               onClick={onClose}
               className="flex-1 px-4 py-2.5 text-sm font-medium rounded-xl border border-surface-300 text-surface-700 hover:bg-surface-50 transition-colors"
             >
-              Hủy
+              {cancelText}
             </button>
             <button
               onClick={() => { onConfirm(); onClose() }}

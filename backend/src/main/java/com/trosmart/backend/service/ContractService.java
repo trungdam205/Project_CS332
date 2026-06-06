@@ -158,4 +158,21 @@ public class ContractService {
     public java.util.List<Contract> getActiveContractsByTenantId(Long tenantId) {
         return contractRepository.findByTenantIdAndStatus(tenantId, "active");
     }
+
+    // 10. Kết thúc hợp đồng (Chuyển trạng thái sang terminated và cập nhật phòng thành available)
+    @Transactional
+    public Contract terminateContract(Long contractId) {
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy hợp đồng!"));
+        if (!"active".equals(contract.getStatus())) {
+            throw new RuntimeException("Chỉ có thể kết thúc hợp đồng đang hoạt động!");
+        }
+        contract.setStatus("terminated");
+        contract.setUpdatedAt(LocalDateTime.now());
+        
+        // Cập nhật trạng thái phòng thành 'available' (Trống)
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", contract.getRoomId());
+        
+        return contractRepository.save(contract);
+    }
 }

@@ -107,4 +107,12 @@ public class ContractController {
     public ResponseEntity<java.util.List<Contract>> getActiveContractsByTenant(@PathVariable Long tenantId) {
         return ResponseEntity.ok(contractService.getActiveContractsByTenantId(tenantId));
     }
+
+    // 10. API Kết thúc hợp đồng
+    // URL: POST http://localhost:8080/api/contracts/{contractId}/terminate
+    @PostMapping("/{contractId}/terminate")
+    public ResponseEntity<Contract> terminateContract(@PathVariable Long contractId) {
+        Contract contract = contractService.terminateContract(contractId);
+        return ResponseEntity.ok(contract);
+    }
 }

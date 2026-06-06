@@ -84,6 +84,9 @@ export default function RoomDetailPage() {
   const [amenityMonthlyFee, setAmenityMonthlyFee] = useState('')
   const [addingAmenity, setAddingAmenity] = useState(false)
   const [removeTarget, setRemoveTarget] = useState(null)
+  
+  // Terminate contract state
+  const [showTerminateConfirm, setShowTerminateConfirm] = useState(false)
 
   useEffect(() => {
     fetchRoom()
@@ -175,6 +178,18 @@ export default function RoomDetailPage() {
       alert(err.response?.data?.message || 'Không thể xóa tiện ích.')
     }
     setRemoveTarget(null)
+  }
+
+  const handleTerminateContract = async () => {
+    if (!activeRent?.contract?.contractId) return
+    try {
+      await contractApi.terminate(activeRent.contract.contractId)
+      alert('Kết thúc hợp đồng thành công!')
+      fetchRoom() // Tải lại trạng thái phòng và hợp đồng
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể kết thúc hợp đồng này.')
+    }
   }
 
   const openEdit = () => {
@@ -538,6 +553,32 @@ export default function RoomDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Terminate Contract Button (Only shown if room is occupied/rented) */}
+      {(room.status === 'unavailable' || room.status === 'UNAVAILABLE') && activeRent && (
+        <div className="flex justify-end pt-4">
+          <button
+            type="button"
+            onClick={() => setShowTerminateConfirm(true)}
+            className="w-full sm:w-auto px-6 py-3 bg-danger-600 hover:bg-danger-700 text-white font-semibold rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+          >
+            <ShieldAlert size={18} />
+            Kết thúc hợp đồng
+          </button>
+        </div>
+      )}
+
+      {/* Terminate Contract Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={showTerminateConfirm}
+        onClose={() => setShowTerminateConfirm(false)}
+        onConfirm={handleTerminateContract}
+        title="Kết thúc hợp đồng"
+        message="Bạn có chắc chắn muốn kết thúc hợp đồng của phòng trọ này?"
+        confirmText="Chắc chắn"
+        cancelText="Quay lại"
+        danger
+      />
 
       {/* Add Amenity Modal */}
       <Modal
