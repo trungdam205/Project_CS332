@@ -511,17 +511,9 @@ export default function ContractsPage() {
 
                   <div className="flex gap-3 w-full sm:w-auto shrink-0 justify-end">
                     <button
-                      type="button"
-                      onClick={() => handleDeleteDraft()}
-                      disabled={submitting}
-                      className="px-5 py-3 bg-white border border-surface-300 text-surface-700 font-semibold rounded-xl hover:bg-surface-50 disabled:opacity-60 transition-all text-sm cursor-pointer"
-                    >
-                      Từ chối ký
-                    </button>
-                    <button
                       type="submit"
                       disabled={submitting}
-                      className="px-6 py-3 bg-gradient-to-r from-warning-600 to-warning-700 text-white font-semibold rounded-xl hover:from-warning-700 hover:to-warning-800 disabled:opacity-60 transition-all shadow-lg shadow-warning-500/10 flex items-center justify-center gap-2 cursor-pointer"
+                      className="px-6 py-3 bg-gradient-to-r from-warning-600 to-warning-700 text-white font-semibold rounded-xl hover:from-warning-700 hover:to-warning-800 disabled:opacity-60 transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {submitting ? (
                         <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
