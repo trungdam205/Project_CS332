@@ -590,9 +590,9 @@ export default function ChatPage() {
                         {partner?.fullName?.substring(0, 1).toUpperCase()}
                       </div>
                     )}
-                    <span className={`absolute bottom-0 right-0 w-3 h-3 border-2 border-white rounded-full ${
-                      partner?.deleted ? 'bg-surface-300' : 'bg-accent-500'
-                    }`} />
+                    {partner?.deleted && (
+                      <span className="absolute bottom-0 right-0 w-3 h-3 bg-surface-300 border-2 border-white rounded-full" />
+                    )}
                   </div>
 
                   {/* Text details */}
@@ -667,9 +667,9 @@ export default function ChatPage() {
                       {getOtherParticipant(selectedConvo)?.fullName?.substring(0, 1).toUpperCase()}
                     </div>
                   )}
-                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 border-2 border-white rounded-full ${
-                    getOtherParticipant(selectedConvo)?.deleted ? 'bg-surface-300' : 'bg-accent-500'
-                  }`} />
+                  {getOtherParticipant(selectedConvo)?.deleted && (
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-surface-300 border-2 border-white rounded-full" />
+                  )}
                 </div>
                 <div className="truncate">
                   <div className="flex items-center gap-2">
@@ -686,9 +686,8 @@ export default function ChatPage() {
                       Hiện không liên lạc được
                     </span>
                   ) : (
-                    <span className="text-[10px] text-accent-600 flex items-center gap-1 font-medium mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent-500 animate-pulse" />
-                      Đang hoạt động
+                    <span className="text-[10px] text-surface-500 flex items-center gap-1 font-medium mt-0.5">
+                      {isOwner ? 'Khách thuê' : 'Chủ nhà'}
                     </span>
                   )}
                 </div>
