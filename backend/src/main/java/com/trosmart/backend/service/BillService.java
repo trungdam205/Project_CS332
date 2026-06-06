@@ -225,6 +225,7 @@ public class BillService {
                         .elecAmount(record.getElecAmount())
                         .waterAmount(record.getWaterAmount())
                         .roomNumber(roomNum)
+                        .roomId(record.getRoomId())
                         .ownerId(ownerId)
                         .tenantId(tenantId)
                         .build());

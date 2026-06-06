@@ -38,6 +38,7 @@ public class BillResponse {
     
     // Room number info
     private String roomNumber;
+    private Long roomId;
 
     // Party IDs
     private Long ownerId;
