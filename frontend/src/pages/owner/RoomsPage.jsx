@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin } from 'lucide-react'
+import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin, Pencil } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
@@ -53,6 +53,7 @@ export default function RoomsPage() {
 
   // Modal
   const [showModal, setShowModal] = useState(false)
+  const [editingRoom, setEditingRoom] = useState(null)
   const [form, setForm] = useState({ ...emptyForm })
   const [saving, setSaving] = useState(false)
 
@@ -104,7 +105,23 @@ export default function RoomsPage() {
   }
 
   const openCreate = () => {
+    setEditingRoom(null)
     setForm({ ...emptyForm })
+    setShowModal(true)
+  }
+
+  const openEdit = (room) => {
+    setEditingRoom(room)
+    setForm({
+      roomNumber: room.roomNumber,
+      areaSqm: room.areaSqm || '',
+      maxCapacity: room.maxCapacity || '',
+      bedrooms: room.bedrooms || 1,
+      basePrice: room.basePrice || '',
+      elecPriceKwh: room.elecPriceKwh || '',
+      waterPriceM3: room.waterPriceM3 || '',
+      elecKind: room.elecKind || 'elec_normal',
+    })
     setShowModal(true)
   }
 
@@ -118,7 +135,6 @@ export default function RoomsPage() {
       const isStudioOrMini = selectedProperty?.type === 'studio' || selectedProperty?.type === 'mini_apartment'
 
       const payload = {
-        propertyId: selectedPropertyId,
         roomNumber: form.roomNumber,
         areaSqm: parseFloat(form.areaSqm) || 0,
         maxCapacity: parseInt(form.maxCapacity) || 1,
@@ -128,12 +144,18 @@ export default function RoomsPage() {
         waterPriceM3: parseFloat(form.waterPriceM3) || 0,
         elecKind: form.elecKind,
       }
-      await roomApi.create(payload)
+
+      if (editingRoom) {
+        await roomApi.update(editingRoom.roomId, payload)
+      } else {
+        await roomApi.create({ ...payload, propertyId: selectedPropertyId })
+      }
+
       setShowModal(false)
       fetchRooms(selectedPropertyId)
     } catch (err) {
       console.error(err)
-      alert(err.response?.data?.message || 'Không thể tạo phòng. Vui lòng thử lại.')
+      alert(err.response?.data?.message || 'Không thể lưu thông tin phòng. Vui lòng thử lại.')
     } finally {
       setSaving(false)
     }
@@ -290,17 +312,27 @@ export default function RoomsPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 border-t border-surface-100">
                     <button
                       onClick={() => navigate(`/owner/rooms/${room.roomId}`)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors"
+                      title="Xem chi tiết"
                     >
-                      <Maximize2 size={14} />
+                      <Maximize2 size={13} />
                       Chi tiết
                     </button>
                     <button
-                      onClick={() => handleStatusToggle(room)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors"
+                      onClick={() => openEdit(room)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                      title="Sửa phòng"
                     >
-                      <ArrowRightLeft size={14} />
-                      Đổi trạng thái
+                      <Pencil size={13} />
+                      Sửa
+                    </button>
+                    <button
+                      onClick={() => handleStatusToggle(room)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors"
+                      title="Đổi trạng thái"
+                    >
+                      <ArrowRightLeft size={13} />
+                      Trạng thái
                     </button>
                   </div>
                 </div>
@@ -314,7 +346,7 @@ export default function RoomsPage() {
       <Modal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        title="Thêm phòng mới"
+        title={editingRoom ? "Chỉnh sửa thông tin phòng" : "Thêm phòng mới"}
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -444,7 +476,7 @@ export default function RoomsPage() {
               disabled={saving}
               className="px-5 py-2.5 text-sm font-medium rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors disabled:opacity-50"
             >
-              {saving ? 'Đang tạo...' : 'Tạo phòng'}
+              {editingRoom ? (saving ? 'Đang lưu...' : 'Lưu thay đổi') : (saving ? 'Đang tạo...' : 'Tạo phòng')}
             </button>
           </div>
         </form>
