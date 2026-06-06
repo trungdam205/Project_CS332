@@ -201,46 +201,51 @@ export default function MyBillsPage() {
   const latestBill = filteredBills.length > 0 ? filteredBills[0] : null
   
   const getLatestBillCardInfo = () => {
-    if (!latestBill) {
+    if (filteredBills.length === 0) {
       return {
         bg: 'from-primary-600 to-primary-800',
-        title: 'Hóa đơn tháng này',
+        title: 'Hóa đơn của tôi',
         amount: '0 ₫',
         statusText: 'Chưa có hóa đơn',
-        subText: 'Kỳ hóa đơn mới nhất chưa được lập',
+        subText: 'Bạn chưa có hóa đơn nào được lập',
         icon: Receipt,
       }
     }
-    
-    const key = latestBill.status?.toLowerCase() || 'unpaid'
-    if (key === 'paid') {
-      return {
-        bg: 'from-emerald-600 to-teal-600 shadow-emerald-500/10',
-        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
-        amount: formatCurrency(latestBill.totalAmount),
-        statusText: 'Đã thanh toán',
-        subText: `Hoàn tất thanh toán ngày ${formatDate(latestBill.updatedAt || latestBill.billingDate)}`,
-        icon: CheckCircle2,
-      }
-    } else if (key === 'pending_confirm' || key === 'pending_approval') {
-      return {
-        bg: 'from-amber-500 to-orange-600 shadow-orange-500/10',
-        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
-        amount: formatCurrency(latestBill.totalAmount),
-        statusText: 'Chờ duyệt thanh toán',
-        subText: 'Minh chứng thanh toán đã được gửi, đang chờ chủ nhà xác nhận.',
-        icon: Clock,
-      }
-    } else {
-      const isOverdue = key === 'overdue'
+
+    const pendingBills = filteredBills.filter(b => b.status?.toLowerCase() === 'pending_confirm' || b.status?.toLowerCase() === 'pending_approval')
+    const totalPending = pendingBills.reduce((acc, curr) => acc + Number(curr.totalAmount || 0), 0)
+
+    if (totalUnpaid > 0) {
+      const hasOverdue = unpaidBills.some(b => b.status?.toLowerCase() === 'overdue')
       return {
         bg: 'from-red-500 to-rose-600 shadow-rose-500/10',
-        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
-        amount: formatCurrency(latestBill.totalAmount),
-        statusText: isOverdue ? 'Quá hạn thanh toán' : 'Chưa thanh toán',
-        subText: isOverdue ? 'Vui lòng thanh toán ngay để tránh ngắt dịch vụ!' : 'Vui lòng thực hiện thanh toán trước ngày 5.',
+        title: selectedRoomId === 'all' ? 'Tổng tiền chưa thanh toán (Tất cả phòng)' : 'Tiền chưa thanh toán',
+        amount: formatCurrency(totalUnpaid),
+        statusText: hasOverdue ? 'Quá hạn thanh toán' : 'Chưa thanh toán',
+        subText: `Bạn đang có ${unpaidBills.length} hóa đơn chưa thanh toán. Vui lòng hoàn tất thanh toán sớm.`,
         icon: AlertTriangle,
       }
+    }
+
+    if (totalPending > 0) {
+      return {
+        bg: 'from-amber-500 to-orange-600 shadow-orange-500/10',
+        title: selectedRoomId === 'all' ? 'Tổng tiền chờ duyệt (Tất cả phòng)' : 'Tiền chờ duyệt',
+        amount: formatCurrency(totalPending),
+        statusText: 'Chờ duyệt',
+        subText: `Đang chờ chủ nhà duyệt thanh toán cho ${pendingBills.length} hóa đơn.`,
+        icon: Clock,
+      }
+    }
+
+    const totalPaid = filteredBills.reduce((acc, curr) => acc + Number(curr.totalAmount || 0), 0)
+    return {
+      bg: 'from-emerald-600 to-teal-600 shadow-emerald-500/10',
+      title: selectedRoomId === 'all' ? 'Tổng hóa đơn đã thanh toán' : 'Đã thanh toán',
+      amount: formatCurrency(totalPaid),
+      statusText: 'Đã thanh toán',
+      subText: 'Tất cả hóa đơn của bạn đã được thanh toán đầy đủ.',
+      icon: CheckCircle2,
     }
   }
 
