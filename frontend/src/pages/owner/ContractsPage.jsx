@@ -462,7 +462,16 @@ export default function ContractsPage() {
                   type="date"
                   required
                   value={form.startDate}
-                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                  onChange={(e) => {
+                    const newStart = e.target.value
+                    setForm((prev) => {
+                      const updated = { ...prev, startDate: newStart }
+                      if (prev.endDate && prev.endDate < newStart) {
+                        updated.endDate = ''
+                      }
+                      return updated
+                    })
+                  }}
                   className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
                 />
               </div>
@@ -476,6 +485,7 @@ export default function ContractsPage() {
                   type="date"
                   required
                   value={form.endDate}
+                  min={form.startDate}
                   onChange={(e) => setForm({ ...form, endDate: e.target.value })}
                   className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
                 />
