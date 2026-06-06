@@ -124,7 +124,7 @@ export default function RoomsPage() {
         maxCapacity: parseInt(form.maxCapacity) || 1,
         bedrooms: isStudioOrMini ? 1 : parseInt(form.bedrooms) || 1,
         basePrice: parseFloat(form.basePrice) || 0,
-        elecPriceKwh: parseFloat(form.elecPriceKwh) || 0,
+        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : (parseFloat(form.elecPriceKwh) || 0),
         waterPriceM3: parseFloat(form.waterPriceM3) || 0,
         elecKind: form.elecKind,
       }
@@ -383,14 +383,39 @@ export default function RoomsPage() {
 
           <div className="grid grid-cols-3 gap-4">
             <div>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Loại điện</label>
+              <select
+                value={form.elecKind}
+                onChange={(e) => {
+                  const val = e.target.value
+                  handleChange('elecKind', val)
+                  if (val === 'elec_normal') {
+                    handleChange('elecPriceKwh', '')
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+              >
+                {ELEC_KINDS.map((e) => (
+                  <option key={e.value} value={e.value}>
+                    {e.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-surface-700 mb-1">Giá điện (₫/kWh)</label>
               <input
-                type="number"
-                step="100"
-                value={form.elecPriceKwh}
-                onChange={(e) => handleChange('elecPriceKwh', e.target.value)}
-                placeholder="VD: 3500"
-                className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
+                step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
+                onChange={(e) => {
+                  if (form.elecKind !== 'elec_normal') {
+                    handleChange('elecPriceKwh', e.target.value)
+                  }
+                }}
+                disabled={form.elecKind === 'elec_normal'}
+                placeholder={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : 'VD: 3500'}
+                className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed"
               />
             </div>
             <div>
@@ -403,20 +428,6 @@ export default function RoomsPage() {
                 placeholder="VD: 15000"
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Loại điện</label>
-              <select
-                value={form.elecKind}
-                onChange={(e) => handleChange('elecKind', e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-              >
-                {ELEC_KINDS.map((e) => (
-                  <option key={e.value} value={e.value}>
-                    {e.label}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 
