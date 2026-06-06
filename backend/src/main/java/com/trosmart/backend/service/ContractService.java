@@ -84,7 +84,7 @@ public class ContractService {
         // Cập nhật trạng thái phòng thành 'unavailable' (Đã thuê)
         jdbcTemplate.update("UPDATE `room` SET status = 'unavailable' WHERE room_id = ?", contract.getRoomId());
 
-        return "Ký hợp đồng thành công! Phòng đã được thuê, tin đăng tìm phòng đã tự động ẩn.";
+        return "Ký hợp đồng thành công! Phòng đã được thuê";
     }
 
     // 3. Lấy hợp đồng đang hoạt động hoặc đang chờ ký (pending) của Khách thuê

@@ -173,6 +173,54 @@ export default function MyBillsPage() {
   const unpaidBills = bills.filter(b => b.status?.toLowerCase() === 'unpaid' || b.status?.toLowerCase() === 'overdue')
   const totalUnpaid = unpaidBills.reduce((acc, curr) => acc + Number(curr.totalAmount || 0), 0)
 
+  const latestBill = bills.length > 0 ? bills[0] : null
+  
+  const getLatestBillCardInfo = () => {
+    if (!latestBill) {
+      return {
+        bg: 'from-primary-600 to-primary-800',
+        title: 'Hóa đơn tháng này',
+        amount: '0 ₫',
+        statusText: 'Chưa có hóa đơn',
+        subText: 'Kỳ hóa đơn mới nhất chưa được lập',
+        icon: Receipt,
+      }
+    }
+    
+    const key = latestBill.status?.toLowerCase() || 'unpaid'
+    if (key === 'paid') {
+      return {
+        bg: 'from-emerald-600 to-teal-600 shadow-emerald-500/10',
+        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
+        amount: formatCurrency(latestBill.totalAmount),
+        statusText: 'Đã thanh toán',
+        subText: `Hoàn tất thanh toán ngày ${formatDate(latestBill.updatedAt || latestBill.billingDate)}`,
+        icon: CheckCircle2,
+      }
+    } else if (key === 'pending_confirm' || key === 'pending_approval') {
+      return {
+        bg: 'from-amber-500 to-orange-600 shadow-orange-500/10',
+        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
+        amount: formatCurrency(latestBill.totalAmount),
+        statusText: 'Chờ duyệt thanh toán',
+        subText: 'Minh chứng thanh toán đã được gửi, đang chờ chủ nhà xác nhận.',
+        icon: Clock,
+      }
+    } else {
+      const isOverdue = key === 'overdue'
+      return {
+        bg: 'from-red-500 to-rose-600 shadow-rose-500/10',
+        title: `Hóa đơn tháng này (Tháng ${latestBill.billingMonth}/${latestBill.billingYear})`,
+        amount: formatCurrency(latestBill.totalAmount),
+        statusText: isOverdue ? 'Quá hạn thanh toán' : 'Chưa thanh toán',
+        subText: isOverdue ? 'Vui lòng thanh toán ngay để tránh ngắt dịch vụ!' : 'Vui lòng thực hiện thanh toán trước ngày 5.',
+        icon: AlertTriangle,
+      }
+    }
+  }
+
+  const cardInfo = getLatestBillCardInfo()
+
   return (
     <div className="animate-fade-in max-w-4xl mx-auto space-y-6">
       
@@ -362,36 +410,33 @@ export default function MyBillsPage() {
         /* BILLS DASHBOARD LIST */
         <>
           {/* Summary KPI Banner */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 print:hidden">
-            <div className="bg-gradient-to-r from-red-500 to-rose-600 rounded-3xl p-6 text-white shadow-lg shadow-rose-500/10">
+          <div className="print:hidden">
+            <div className={`bg-gradient-to-r ${cardInfo.bg} rounded-3xl p-6 text-white shadow-lg`}>
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-xs font-semibold text-rose-100 uppercase tracking-wider">Hóa đơn chưa thanh toán</p>
-                  <h3 className="text-3xl font-extrabold mt-2">{formatCurrency(totalUnpaid)}</h3>
+                  <p className="text-xs font-semibold text-white/85 uppercase tracking-wider">{cardInfo.title}</p>
+                  <h3 className="text-3xl font-extrabold mt-2">{cardInfo.amount}</h3>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 bg-white/20 text-white rounded-md text-[11px] font-bold tracking-wide uppercase">
+                      {cardInfo.statusText}
+                    </span>
+                    {latestBill && (latestBill.status?.toLowerCase() === 'unpaid' || latestBill.status?.toLowerCase() === 'overdue') && (
+                      <button
+                        type="button"
+                        onClick={() => setPaymentBill(latestBill)}
+                        className="px-3 py-1 bg-white text-rose-600 text-[11px] font-bold rounded-md hover:bg-rose-50 transition-colors shadow-sm cursor-pointer"
+                      >
+                        Thanh toán ngay
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="p-3 bg-white/10 rounded-2xl">
-                  <AlertTriangle size={24} className="text-white" />
+                  <cardInfo.icon size={28} className="text-white" />
                 </div>
               </div>
-              <p className="text-xs text-rose-100/80 mt-4">
-                Bạn đang có {unpaidBills.length} hóa đơn quá hạn hoặc chưa hoàn tất thanh toán.
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-r from-primary-600 to-primary-800 rounded-3xl p-6 text-white shadow-lg shadow-primary-500/10">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="text-xs font-semibold text-primary-100 uppercase tracking-wider">Hóa đơn tháng này</p>
-                  <h3 className="text-3xl font-extrabold mt-2">
-                    {bills.length > 0 ? formatCurrency(bills[0].totalAmount) : '0 ₫'}
-                  </h3>
-                </div>
-                <div className="p-3 bg-white/10 rounded-2xl">
-                  <Receipt size={24} className="text-white" />
-                </div>
-              </div>
-              <p className="text-xs text-primary-100/80 mt-4">
-                Kỳ hóa đơn mới nhất: {bills.length > 0 ? `Tháng ${bills[0].billingMonth}/${bills[0].billingYear}` : 'Chưa có'}
+              <p className="text-xs text-white/80 mt-4 leading-relaxed">
+                {cardInfo.subText}
               </p>
             </div>
           </div>
