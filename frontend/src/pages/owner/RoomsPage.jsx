@@ -317,7 +317,7 @@ export default function RoomsPage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-colors shadow-sm"
             >
               <Sparkles size={16} />
-              Thêm tiện ích cho cả khu
+              Thêm tiện ích
             </button>
           )}
           <button
