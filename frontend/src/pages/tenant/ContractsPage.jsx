@@ -65,8 +65,13 @@ export default function ContractsPage() {
   const [pendingContracts, setPendingContracts] = useState([])
   const [loadingPending, setLoadingPending] = useState(false)
 
+  // Active Contracts list states
+  const [activeContracts, setActiveContracts] = useState([])
+  const [loadingActiveList, setLoadingActiveList] = useState(false)
+
   useEffect(() => {
     fetchActiveContract()
+    fetchActiveContractsList()
     fetchPendingContracts()
   }, [])
 
@@ -113,6 +118,19 @@ export default function ContractsPage() {
     }
   }
 
+  const fetchActiveContractsList = async () => {
+    try {
+      setLoadingActiveList(true)
+      const res = await contractApi.getActiveListForTenant(user.userId)
+      const list = res.data?.data || res.data
+      setActiveContracts(Array.isArray(list) ? list : [])
+    } catch (err) {
+      console.error('Không thể tải danh sách hợp đồng hoạt động:', err)
+    } finally {
+      setLoadingActiveList(false)
+    }
+  }
+
   const handleDeleteDraft = async (targetContractId) => {
     const id = targetContractId || (activeContract ? (activeContract.contractId || activeContract.contract_id) : null)
     if (!id) return
@@ -131,6 +149,7 @@ export default function ContractsPage() {
       }
       
       fetchActiveContract()
+      fetchActiveContractsList()
       fetchPendingContracts()
     } catch (err) {
       console.error(err)
@@ -187,6 +206,7 @@ export default function ContractsPage() {
       setContractId('')
       setOtpCode('')
       await fetchActiveContract() // Load the signed contract details
+      await fetchActiveContractsList()
       await fetchPendingContracts()
     } catch (err) {
       setError(
@@ -220,6 +240,7 @@ export default function ContractsPage() {
       setSuccessMsg(res.data || 'Ký hợp đồng thành công!')
       setOtpCode('')
       await fetchActiveContract() // Refresh contract state
+      await fetchActiveContractsList()
       await fetchPendingContracts()
     } catch (err) {
       setError(
@@ -264,18 +285,32 @@ export default function ContractsPage() {
         <div className="space-y-6">
           {/* Action Header or Warning Banner */}
           {activeContract.status === 'active' ? (
-            <div className="flex items-center justify-between bg-white border border-surface-200 p-4 rounded-2xl shadow-sm print:hidden">
+            <div className="flex items-center justify-between bg-white border border-surface-200 p-4 rounded-2xl shadow-sm print:hidden flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-accent-500 animate-pulse" />
                 <span className="text-sm font-semibold text-surface-800 text-xs sm:text-sm">Bạn đã ký hợp đồng điện tử thành công!</span>
               </div>
-              <button
-                onClick={() => window.print()}
-                className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-xs font-semibold rounded-xl hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
-              >
-                <Printer size={15} />
-                In hợp đồng / Tải bản mềm (PDF)
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveContract(null)
+                    setContractRoom(null)
+                    setContractProperty(null)
+                  }}
+                  className="px-4 py-2 bg-white border border-surface-300 text-surface-700 text-xs font-semibold rounded-xl hover:bg-surface-50 transition-colors shadow-sm cursor-pointer"
+                >
+                  Quay lại danh sách
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-xs font-semibold rounded-xl hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
+                >
+                  <Printer size={15} />
+                  In hợp đồng / Tải bản mềm (PDF)
+                </button>
+              </div>
             </div>
           ) : (
             <div className="bg-warning-50 border border-warning-200 p-4 rounded-2xl shadow-sm print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -545,6 +580,46 @@ export default function ContractsPage() {
                     <strong>Lưu ý pháp lý:</strong> Ký số hợp đồng qua mã xác thực OTP trên TroSmart có giá trị cam kết thỏa thuận thuê nhà hợp pháp giữa Chủ nhà và Người thuê theo đúng pháp luật hiện hành.
                   </p>
                 </div>
+              </div>
+
+              {/* Danh sách hợp đồng đang hoạt động */}
+              <div className="bg-white border border-surface-200 rounded-3xl p-6 shadow-xl shadow-surface-100/50">
+                <h2 className="text-lg font-bold text-surface-950 flex items-center gap-2 mb-4">
+                  <ShieldCheck size={20} className="text-accent-600" />
+                  Hợp đồng đang hoạt động ({activeContracts.length})
+                </h2>
+                {loadingActiveList ? (
+                  <div className="flex justify-center py-6">
+                    <div className="h-6 w-6 border-2 border-accent-600 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : activeContracts.length === 0 ? (
+                  <p className="text-xs text-surface-500 italic py-2">Bạn chưa có hợp đồng nào đang hoạt động.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {activeContracts.map((c) => (
+                      <div key={c.contractId || c.contract_id} className="p-4 border border-surface-150 rounded-2xl hover:border-surface-300 transition-all bg-surface-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-surface-800">
+                            Hợp đồng #{c.contractId || c.contract_id} - Phòng ID: {c.roomId || c.room_id}
+                          </p>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-surface-500">
+                            <span>Tiền cọc: <strong className="text-surface-700">{formatCurrency(c.depositAmount || c.deposit_amount || 0)}</strong></span>
+                            <span>Hiệu lực từ: <strong className="text-surface-700">{formatDate(c.startDate || c.start_date)}</strong></span>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => selectPendingContract(c)}
+                            className="px-3 py-1.5 bg-primary-600 text-white text-xs font-semibold rounded-xl hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
+                          >
+                            Xem chi tiết
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Danh sách hợp đồng đang chờ ký */}

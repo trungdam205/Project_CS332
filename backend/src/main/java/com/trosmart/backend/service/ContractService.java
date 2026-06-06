@@ -153,4 +153,9 @@ public class ContractService {
     public java.util.List<Contract> getPendingContractsByTenantId(Long tenantId) {
         return contractRepository.findByTenantIdAndStatus(tenantId, "pending");
     }
+
+    // 9. Lấy danh sách hợp đồng hoạt động (active) của khách thuê
+    public java.util.List<Contract> getActiveContractsByTenantId(Long tenantId) {
+        return contractRepository.findByTenantIdAndStatus(tenantId, "active");
+    }
 }

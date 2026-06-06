@@ -100,4 +100,11 @@ public class ContractController {
         Contract contract = contractService.regenerateOtp(contractId);
         return ResponseEntity.ok(contract);
     }
+
+    // 9. API Lấy danh sách hợp đồng đang hoạt động của Khách thuê
+    // URL: GET http://localhost:8080/api/contracts/tenant/{tenantId}/active
+    @GetMapping("/tenant/{tenantId}/active")
+    public ResponseEntity<java.util.List<Contract>> getActiveContractsByTenant(@PathVariable Long tenantId) {
+        return ResponseEntity.ok(contractService.getActiveContractsByTenantId(tenantId));
+    }
 }

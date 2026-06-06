@@ -20,6 +20,9 @@ export const contractApi = {
   // Lấy danh sách hợp đồng chờ ký của Tenant
   getPendingForTenant: (tenantId) => api.get(`/api/contracts/tenant/${tenantId}/pending`),
 
+  // Lấy tất cả hợp đồng active của Tenant
+  getActiveListForTenant: (tenantId) => api.get(`/api/contracts/tenant/${tenantId}/active`),
+
   // Xóa hợp đồng nháp
   deleteDraft: (contractId) => api.delete(`/api/contracts/${contractId}`),
 
