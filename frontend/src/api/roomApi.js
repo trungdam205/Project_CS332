@@ -32,4 +32,9 @@ export const roomApi = {
 
   // Lấy danh sách tiện ích của phòng
   getAmenities: (id) => api.get(`/api/v1/rooms/${id}/amenities`),
+
+  // Áp dụng tiện ích cho toàn bộ phòng trong khu trọ
+  addAmenitiesToProperty: (propertyId, data) =>
+    api.post(`/api/v1/rooms/property/${propertyId}/amenities/bulk`, data),
 }
+

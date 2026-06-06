@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin, Pencil, Trash2 } from 'lucide-react'
+import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin, Pencil, Trash2, Sparkles } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
+import { amenityApi } from '../../api/amenityApi'
 import Modal from '../../components/ui/Modal'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -38,6 +39,24 @@ const PROPERTY_TYPE_LABELS = {
   house: 'Nhà nguyên căn',
 }
 
+const getAmenityEmoji = (iconName) => {
+  const emojis = {
+    ac_unit: '❄️',
+    hot_tub: '🚿',
+    kitchen: '🧊',
+    local_laundry_service: '🧺',
+    wifi: '📶',
+    two_wheeler: '🛵',
+    directions_car: '🚗',
+    balcony: '🌅',
+    security: '🛡️',
+    videocam: '📹',
+    elevator: '🛗',
+    stairs: '🪜'
+  }
+  return emojis[iconName] || '🏠'
+}
+
 export default function RoomsPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -56,6 +75,13 @@ export default function RoomsPage() {
   const [editingRoom, setEditingRoom] = useState(null)
   const [form, setForm] = useState({ ...emptyForm })
   const [saving, setSaving] = useState(false)
+
+  // Property Amenities
+  const [showPropertyAmenityModal, setShowPropertyAmenityModal] = useState(false)
+  const [allAmenities, setAllAmenities] = useState([])
+  const [selectedAmenityId, setSelectedAmenityId] = useState('')
+  const [amenityMonthlyFee, setAmenityMonthlyFee] = useState('')
+  const [addingAmenity, setAddingAmenity] = useState(false)
 
   useEffect(() => {
     fetchProperties()
@@ -101,6 +127,48 @@ export default function RoomsPage() {
       console.error(err)
     } finally {
       setRoomsLoading(false)
+    }
+  }
+
+  const fetchAllAmenities = async () => {
+    try {
+      const res = await amenityApi.getAll()
+      const rawData = res.data?.data !== undefined ? res.data.data : res.data
+      setAllAmenities(Array.isArray(rawData) ? rawData : [])
+    } catch (err) {
+      console.error('Không thể tải danh sách tiện ích:', err)
+    }
+  }
+
+  const openAddPropertyAmenity = () => {
+    setSelectedAmenityId('')
+    setAmenityMonthlyFee('')
+    fetchAllAmenities()
+    setShowPropertyAmenityModal(true)
+  }
+
+  const handleApplyPropertyAmenity = async (e) => {
+    e.preventDefault()
+    if (!selectedAmenityId || !selectedPropertyId) return
+
+    try {
+      setAddingAmenity(true)
+      await roomApi.addAmenitiesToProperty(selectedPropertyId, [
+        {
+          amenityId: parseInt(selectedAmenityId),
+          monthlyFee: parseFloat(amenityMonthlyFee) || 0,
+        }
+      ])
+      setShowPropertyAmenityModal(false)
+      setSelectedAmenityId('')
+      setAmenityMonthlyFee('')
+      alert('Đã áp dụng tiện ích cho toàn bộ phòng trong khu trọ thành công!')
+      fetchRooms(selectedPropertyId)
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể thêm tiện ích cho cả khu trọ.')
+    } finally {
+      setAddingAmenity(false)
     }
   }
 
@@ -242,14 +310,25 @@ export default function RoomsPage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={openCreate}
-          disabled={!selectedPropertyId}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-xl hover:bg-primary-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Plus size={18} />
-          Thêm phòng
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {selectedPropertyId && (
+            <button
+              onClick={openAddPropertyAmenity}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-colors shadow-sm"
+            >
+              <Sparkles size={16} />
+              Thêm tiện ích cho cả khu
+            </button>
+          )}
+          <button
+            onClick={openCreate}
+            disabled={!selectedPropertyId}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-600 text-white text-sm font-medium rounded-xl hover:bg-primary-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus size={18} />
+            Thêm phòng
+          </button>
+        </div>
       </div>
 
       {/* Property Selector & Info Card */}
@@ -522,6 +601,61 @@ export default function RoomsPage() {
               className="px-5 py-2.5 text-sm font-medium rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors disabled:opacity-50"
             >
               {editingRoom ? (saving ? 'Đang lưu...' : 'Lưu thay đổi') : (saving ? 'Đang tạo...' : 'Tạo phòng')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Apply Property Amenity Modal */}
+      <Modal
+        isOpen={showPropertyAmenityModal}
+        onClose={() => setShowPropertyAmenityModal(false)}
+        title="Thêm tiện ích cho toàn bộ khu trọ"
+      >
+        <form onSubmit={handleApplyPropertyAmenity} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-surface-700 mb-1">Chọn tiện ích</label>
+            <select
+              value={selectedAmenityId}
+              onChange={(e) => setSelectedAmenityId(e.target.value)}
+              required
+              className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+            >
+              <option value="">-- Chọn tiện ích --</option>
+              {allAmenities.map((a) => (
+                <option key={a.amenityId} value={a.amenityId}>
+                  {getAmenityEmoji(a.icon)} {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-surface-700 mb-1">Phí hàng tháng (VNĐ)</label>
+            <input
+              type="number"
+              step="1000"
+              value={amenityMonthlyFee}
+              onChange={(e) => setAmenityMonthlyFee(e.target.value)}
+              placeholder="VD: 50000 (0 nếu miễn phí)"
+              className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowPropertyAmenityModal(false)}
+              className="px-4 py-2.5 text-sm font-medium rounded-xl border border-surface-300 text-surface-700 hover:bg-surface-50 transition-colors"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={addingAmenity}
+              className="px-5 py-2.5 text-sm font-medium rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors disabled:opacity-50"
+            >
+              {addingAmenity ? 'Đang thêm...' : 'Áp dụng cả khu'}
             </button>
           </div>
         </form>

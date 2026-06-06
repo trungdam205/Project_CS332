@@ -40,7 +40,7 @@ const emptyForm = {
   description: '',
   status: 'active',
   publishedAt: '',
-  expiresAt: '',
+  expiresAt: null,
 }
 
 export default function PostsPage() {
@@ -112,7 +112,7 @@ export default function PostsPage() {
         description: `Cho thuê phòng trọ số ${state.prefillRoomNumber}, diện tích ${state.prefillAreaSqm}m², sức chứa tối đa ${state.prefillMaxCapacity} người. Giá thuê: ${formatCurrency(state.prefillBasePrice)}/tháng.`,
         status: 'active',
         publishedAt: new Date().toISOString().substring(0, 16),
-        expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().substring(0, 16),
+        expiresAt: null,
       })
       setSelectedFiles([])
       setFilePreviews([])
@@ -190,7 +190,7 @@ export default function PostsPage() {
     setForm({
       ...emptyForm,
       publishedAt: new Date().toISOString().substring(0, 16),
-      expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().substring(0, 16),
+      expiresAt: null,
     })
     setSelectedFiles([])
     setFilePreviews([])
@@ -231,7 +231,7 @@ export default function PostsPage() {
       description: post.description || '',
       status: post.status?.toLowerCase() || 'active',
       publishedAt: post.publishedAt ? post.publishedAt.substring(0, 16) : '',
-      expiresAt: post.expiresAt ? post.expiresAt.substring(0, 16) : '',
+      expiresAt: null,
     })
     setShowFormModal(true)
   }
@@ -306,7 +306,7 @@ export default function PostsPage() {
         description: form.description,
         status: form.status,
         publishedAt: formatLocalDateTime(form.publishedAt),
-        expiresAt: formatLocalDateTime(form.expiresAt),
+        expiresAt: null,
       }
 
       let savedPostId = editingId
@@ -704,7 +704,7 @@ export default function PostsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-surface-700 mb-1.5">Trạng thái</label>
               <select
@@ -714,7 +714,6 @@ export default function PostsPage() {
               >
                 <option value="active">Hiển thị</option>
                 <option value="hidden">Ẩn tin</option>
-                <option value="expired">Hết hạn</option>
               </select>
             </div>
 
@@ -724,16 +723,6 @@ export default function PostsPage() {
                 type="datetime-local"
                 value={form.publishedAt}
                 onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
-                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1.5">Ngày hết hạn</label>
-              <input
-                type="datetime-local"
-                value={form.expiresAt}
-                onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
                 className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
               />
             </div>

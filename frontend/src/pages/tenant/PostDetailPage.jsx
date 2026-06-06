@@ -413,12 +413,6 @@ export default function PostDetailPage() {
                   Đăng: {formatDate(post.publishedAt)}
                 </span>
               )}
-              {post.expiresAt && (
-                <span className="flex items-center gap-1.5">
-                  <Clock size={15} className="text-surface-400" />
-                  Hết hạn: {formatDate(post.expiresAt)}
-                </span>
-              )}
             </div>
 
             <div className="prose prose-sm max-w-none text-surface-700">
