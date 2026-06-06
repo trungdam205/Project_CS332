@@ -13,6 +13,7 @@ import AmenityIcon from '../../components/ui/AmenityIcon'
 export default function MyRoomPage() {
   const { user } = useAuth()
   const [room, setRoom] = useState(null)
+  const [rooms, setRooms] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -24,21 +25,40 @@ export default function MyRoomPage() {
     setLoading(true)
     setError('')
     try {
-      // 1. Lấy hợp đồng đang hoạt động của khách thuê này
-      const contractRes = await contractApi.getActiveForTenant(user.userId)
-      const contract = contractRes.data?.data || contractRes.data
+      // 1. Lấy tất cả hợp đồng đang hoạt động của khách thuê này
+      const contractRes = await contractApi.getActiveListForTenant(user.userId)
+      const contracts = contractRes.data?.data || contractRes.data || []
       
-      if (contract && contract.status === 'active' && (contract.roomId || contract.room_id)) {
-        const roomId = contract.roomId || contract.room_id
-        // 2. Tải thông tin phòng trọ tương ứng từ hợp đồng
-        const roomRes = await roomApi.getById(roomId)
-        const roomData = roomRes.data?.data || roomRes.data
-        setRoom(roomData)
+      const activeContracts = Array.isArray(contracts)
+        ? contracts.filter(c => c.status === 'active')
+        : []
+      
+      if (activeContracts.length > 0) {
+        // 2. Tải thông tin tất cả các phòng trọ tương ứng từ các hợp đồng
+        const roomPromises = activeContracts.map(async (c) => {
+          try {
+            const roomRes = await roomApi.getById(c.roomId || c.room_id)
+            return roomRes.data?.data || roomRes.data
+          } catch (err) {
+            console.error('Error fetching room details:', err)
+            return null
+          }
+        })
+        const roomDataList = await Promise.all(roomPromises)
+        const validRooms = roomDataList.filter(r => r !== null)
+        setRooms(validRooms)
+        if (validRooms.length > 0) {
+          setRoom(validRooms[0])
+        } else {
+          setRoom(null)
+        }
       } else {
+        setRooms([])
         setRoom(null)
       }
     } catch (err) {
       console.error('Error fetching tenant room:', err)
+      setRooms([])
       setRoom(null)
     } finally {
       setLoading(false)
@@ -65,6 +85,28 @@ export default function MyRoomPage() {
           Thông tin phòng trọ bạn đang thuê
         </p>
       </div>
+
+      {rooms.length > 1 && (
+        <div className="bg-white border border-surface-200 p-4 rounded-2xl mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-accent-500 animate-ping shrink-0" />
+            <span className="text-xs sm:text-sm font-semibold text-surface-800">
+              Bạn đang thuê {rooms.length} phòng trọ. Chọn phòng để xem:
+            </span>
+          </div>
+          <select
+            value={rooms.indexOf(room)}
+            onChange={(e) => setRoom(rooms[Number(e.target.value)])}
+            className="px-4 py-2 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-xs sm:text-sm font-semibold transition-all cursor-pointer w-full sm:w-auto"
+          >
+            {rooms.map((r, idx) => (
+              <option key={r.roomId} value={idx}>
+                Phòng {r.roomNumber} - {r.propertyName}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {room ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
