@@ -112,4 +112,39 @@ public class ContractService {
         }
         return contracts.get(0);
     }
+
+    // 5. Xóa hợp đồng nháp
+    @Transactional
+    public void deleteContract(Long contractId) {
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy hợp đồng!"));
+        if (!"pending".equals(contract.getStatus())) {
+            throw new RuntimeException("Chỉ có thể xóa hợp đồng ở trạng thái chờ ký!");
+        }
+        contractRepository.delete(contract);
+    }
+
+    // 6. Sinh lại mã OTP cho hợp đồng nháp
+    @Transactional
+    public Contract regenerateOtp(Long contractId) {
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy hợp đồng!"));
+        if (!"pending".equals(contract.getStatus())) {
+            throw new RuntimeException("Chỉ có thể sinh lại mã OTP cho hợp đồng đang chờ ký!");
+        }
+        String randomOtp = String.format("%06d", new SecureRandom().nextInt(999999));
+        contract.setESignatureOtp(randomOtp);
+        contract.setUpdatedAt(LocalDateTime.now());
+        return contractRepository.save(contract);
+    }
+
+    // 7. Lấy danh sách hợp đồng chờ ký của chủ nhà
+    public java.util.List<Contract> getPendingContractsByOwnerId(Long ownerId) {
+        return contractRepository.findByOwnerIdAndStatus(ownerId, "pending");
+    }
+
+    // 8. Lấy danh sách hợp đồng chờ ký của khách thuê
+    public java.util.List<Contract> getPendingContractsByTenantId(Long tenantId) {
+        return contractRepository.findByTenantIdAndStatus(tenantId, "pending");
+    }
 }

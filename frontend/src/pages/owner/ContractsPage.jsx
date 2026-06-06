@@ -45,6 +45,10 @@ export default function ContractsPage() {
   // State for created contract
   const [createdContract, setCreatedContract] = useState(null)
 
+  // Pending contracts list state
+  const [pendingContracts, setPendingContracts] = useState([])
+  const [loadingPending, setLoadingPending] = useState(false)
+
   // Đọc thông tin chuyển tiếp từ ChatPage nếu có
   useEffect(() => {
     if (location.state) {
@@ -65,7 +69,51 @@ export default function ContractsPage() {
 
   useEffect(() => {
     fetchProperties()
+    fetchPendingContracts()
   }, [])
+
+  const fetchPendingContracts = async () => {
+    try {
+      setLoadingPending(true)
+      const res = await contractApi.getPendingForOwner(user.userId)
+      const list = res.data?.data || res.data
+      setPendingContracts(Array.isArray(list) ? list : [])
+    } catch (err) {
+      console.error('Không thể tải danh sách hợp đồng chờ ký:', err)
+    } finally {
+      setLoadingPending(false)
+    }
+  }
+
+  const handleDeleteDraft = async (contractId) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa hợp đồng nháp này không?')) return
+    try {
+      await contractApi.deleteDraft(contractId)
+      alert('Xóa hợp đồng nháp thành công!')
+      fetchPendingContracts()
+      if (createdContract && (createdContract.contractId === contractId || createdContract.contract_id === contractId)) {
+        setCreatedContract(null)
+      }
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể xóa hợp đồng.')
+    }
+  }
+
+  const handleRegenerateOtp = async (contractId) => {
+    try {
+      const res = await contractApi.regenerateOtp(contractId)
+      const updated = res.data?.data || res.data
+      alert('Sinh lại mã OTP mới thành công!')
+      fetchPendingContracts()
+      if (createdContract && (createdContract.contractId === contractId || createdContract.contract_id === contractId)) {
+        setCreatedContract(updated)
+      }
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể sinh lại mã OTP.')
+    }
+  }
 
   const fetchProperties = async () => {
     try {
@@ -155,6 +203,7 @@ export default function ContractsPage() {
       })
       setForm({ ...emptyForm })
       setSelectedPropertyId('')
+      fetchPendingContracts()
     } catch (err) {
       setError(err.response?.data?.message || 'Không thể tạo hợp đồng nháp. Vui lòng kiểm tra lại thông tin.')
       console.error(err)
@@ -433,6 +482,71 @@ export default function ContractsPage() {
           </form>
         </div>
       )}
+
+      {/* PENDING CONTRACTS LIST SECTION */}
+      <div className="mt-8 bg-white border border-surface-200 rounded-3xl p-6 sm:p-8 shadow-xl shadow-surface-100/50">
+        <h2 className="text-lg font-bold text-surface-900 mb-6 flex items-center gap-2">
+          <Calendar className="text-primary-600" size={20} />
+          Danh sách hợp đồng đang chờ ký
+        </h2>
+
+        {loadingPending ? (
+          <div className="text-center py-6 text-sm text-surface-400">Đang tải danh sách...</div>
+        ) : pendingContracts.length === 0 ? (
+          <div className="text-center py-8 text-sm text-surface-400 bg-surface-50 rounded-2xl border border-dashed border-surface-200">
+            Chưa có hợp đồng nào đang chờ khách thuê ký.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {pendingContracts.map((c) => (
+              <div key={c.contractId || c.contract_id} className="border border-surface-200 rounded-2xl p-5 hover:bg-surface-50/35 transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-bold text-surface-900 text-sm">Hợp đồng #HD{c.contractId || c.contract_id}</span>
+                      <span className="px-2.5 py-0.5 bg-warning-50 text-warning-700 rounded-full text-[10px] font-semibold uppercase border border-warning-200">
+                        Chờ ký
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-surface-500">
+                      <p>Phòng: <span className="font-semibold text-surface-850">ID {c.roomId || c.room_id}</span></p>
+                      <p>Khách thuê: <span className="font-semibold text-surface-850">ID {c.tenantId || c.tenant_id}</span></p>
+                      <p>Đặt cọc: <span className="font-semibold text-primary-600">{formatCurrency(c.depositAmount || c.deposit_amount)}</span></p>
+                      <p>Giá phòng: <span className="font-semibold text-surface-800">{formatCurrency(c.rentPricePerMonth || c.rent_price_per_month)}</span></p>
+                      <p>Ngày bắt đầu: <span className="font-medium text-surface-800">{formatDate(c.startDate || c.start_date)}</span></p>
+                      <p>Ngày kết thúc: <span className="font-medium text-surface-800">{formatDate(c.endDate || c.end_date)}</span></p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-stretch sm:items-end gap-3.5 shrink-0">
+                    <div className="p-2.5 bg-primary-50 rounded-xl border border-primary-100 flex flex-col items-center sm:items-end">
+                      <span className="text-[10px] font-semibold text-primary-700 tracking-wider text-center">MÃ KÝ HỢP ĐỒNG (OTP)</span>
+                      <span className="text-xl font-bold text-primary-650 tracking-wider mt-0.5">
+                        {c.eSignatureOtp || c.esignatureOtp || c.esignature_otp}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRegenerateOtp(c.contractId || c.contract_id)}
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Sinh lại OTP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(c.contractId || c.contract_id)}
+                        className="px-3 py-1.5 bg-danger-50 hover:bg-danger-100 text-danger-600 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Xóa nháp
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

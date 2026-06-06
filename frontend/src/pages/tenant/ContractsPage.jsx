@@ -61,8 +61,13 @@ export default function ContractsPage() {
   const [contractProperty, setContractProperty] = useState(null)
   const [loadingActive, setLoadingActive] = useState(true)
 
+  // Pending Contracts states
+  const [pendingContracts, setPendingContracts] = useState([])
+  const [loadingPending, setLoadingPending] = useState(false)
+
   useEffect(() => {
     fetchActiveContract()
+    fetchPendingContracts()
   }, [])
 
   const fetchActiveContract = async () => {
@@ -70,7 +75,7 @@ export default function ContractsPage() {
     try {
       const res = await contractApi.getActiveForTenant(user.userId)
       const contract = res.data?.data || res.data
-      if (contract) {
+      if (contract && contract.status === 'active') {
         setActiveContract(contract)
         
         // Fetch room
@@ -90,6 +95,69 @@ export default function ContractsPage() {
     } catch (err) {
       console.log('No active contract found:', err)
       setActiveContract(null)
+    } finally {
+      setLoadingActive(false)
+    }
+  }
+
+  const fetchPendingContracts = async () => {
+    try {
+      setLoadingPending(true)
+      const res = await contractApi.getPendingForTenant(user.userId)
+      const list = res.data?.data || res.data
+      setPendingContracts(Array.isArray(list) ? list : [])
+    } catch (err) {
+      console.error('Không thể tải danh sách hợp đồng chờ ký:', err)
+    } finally {
+      setLoadingPending(false)
+    }
+  }
+
+  const handleDeleteDraft = async (targetContractId) => {
+    const id = targetContractId || (activeContract ? (activeContract.contractId || activeContract.contract_id) : null)
+    if (!id) return
+
+    if (!window.confirm('Bạn có chắc chắn muốn từ chối ký và xóa bản nháp hợp đồng này không?')) return
+    try {
+      setSubmitting(true)
+      await contractApi.deleteDraft(id)
+      alert('Đã từ chối và xóa hợp đồng nháp thành công!')
+      
+      // Clear active contract state if this was the one being viewed
+      if (activeContract && (activeContract.contractId === id || activeContract.contract_id === id)) {
+        setActiveContract(null)
+        setContractRoom(null)
+        setContractProperty(null)
+      }
+      
+      fetchActiveContract()
+      fetchPendingContracts()
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể xóa hợp đồng nháp.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const selectPendingContract = async (c) => {
+    setLoadingActive(true)
+    try {
+      setActiveContract(c)
+      
+      // Fetch room
+      const roomRes = await roomApi.getById(c.roomId || c.room_id)
+      const roomData = roomRes.data?.data || roomRes.data
+      setContractRoom(roomData)
+      
+      // Fetch property
+      if (roomData?.propertyId) {
+        const propRes = await propertyApi.getById(roomData.propertyId)
+        const propData = propRes.data?.data || propRes.data
+        setContractProperty(propData)
+      }
+    } catch (err) {
+      console.error('Lỗi khi tải chi tiết phòng:', err)
     } finally {
       setLoadingActive(false)
     }
@@ -119,6 +187,7 @@ export default function ContractsPage() {
       setContractId('')
       setOtpCode('')
       await fetchActiveContract() // Load the signed contract details
+      await fetchPendingContracts()
     } catch (err) {
       setError(
         err.response?.data?.message || 
@@ -151,6 +220,7 @@ export default function ContractsPage() {
       setSuccessMsg(res.data || 'Ký hợp đồng thành công!')
       setOtpCode('')
       await fetchActiveContract() // Refresh contract state
+      await fetchPendingContracts()
     } catch (err) {
       setError(
         err.response?.data?.message || 
@@ -216,6 +286,17 @@ export default function ContractsPage() {
                   <span className="text-[11px] text-warning-600 block mt-0.5">Vui lòng đọc kỹ nội dung bên dưới và điền mã OTP để hoàn tất ký kết.</span>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveContract(null)
+                  setContractRoom(null)
+                  setContractProperty(null)
+                }}
+                className="px-4 py-2 bg-white border border-warning-300 text-warning-800 text-xs font-semibold rounded-xl hover:bg-warning-100 transition-colors shadow-sm cursor-pointer shrink-0"
+              >
+                Quay lại danh sách
+              </button>
             </div>
           )}
 
@@ -393,20 +474,30 @@ export default function ContractsPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="sm:w-auto w-full px-6 py-3 bg-gradient-to-r from-warning-600 to-warning-700 text-white font-semibold rounded-xl hover:from-warning-700 hover:to-warning-800 disabled:opacity-60 transition-all shadow-lg shadow-warning-500/10 shrink-0 flex items-center justify-center gap-2"
-                  >
-                    {submitting ? (
-                      <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        Ký Hợp Đồng Ngay
-                        <ArrowRight size={16} />
-                      </>
-                    )}
-                  </button>
+                  <div className="flex gap-3 w-full sm:w-auto shrink-0 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDraft()}
+                      disabled={submitting}
+                      className="px-5 py-3 bg-white border border-surface-300 text-surface-700 font-semibold rounded-xl hover:bg-surface-50 disabled:opacity-60 transition-all text-sm cursor-pointer"
+                    >
+                      Từ chối ký
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-6 py-3 bg-gradient-to-r from-warning-600 to-warning-700 text-white font-semibold rounded-xl hover:from-warning-700 hover:to-warning-800 disabled:opacity-60 transition-all shadow-lg shadow-warning-500/10 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {submitting ? (
+                        <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          Ký Hợp Đồng Ngay
+                          <ArrowRight size={16} />
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
@@ -454,6 +545,53 @@ export default function ContractsPage() {
                     <strong>Lưu ý pháp lý:</strong> Ký số hợp đồng qua mã xác thực OTP trên TroSmart có giá trị cam kết thỏa thuận thuê nhà hợp pháp giữa Chủ nhà và Người thuê theo đúng pháp luật hiện hành.
                   </p>
                 </div>
+              </div>
+
+              {/* Danh sách hợp đồng đang chờ ký */}
+              <div className="bg-white border border-surface-200 rounded-3xl p-6 shadow-xl shadow-surface-100/50">
+                <h2 className="text-lg font-bold text-surface-950 flex items-center gap-2 mb-4">
+                  <FileText size={20} className="text-warning-600" />
+                  Hợp đồng đang chờ ký ({pendingContracts.length})
+                </h2>
+                {loadingPending ? (
+                  <div className="flex justify-center py-6">
+                    <div className="h-6 w-6 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : pendingContracts.length === 0 ? (
+                  <p className="text-xs text-surface-500 italic py-2">Bạn không có hợp đồng nào đang chờ ký.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingContracts.map((c) => (
+                      <div key={c.contractId || c.contract_id} className="p-4 border border-surface-150 rounded-2xl hover:border-surface-300 transition-all bg-surface-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-surface-800">
+                            Hợp đồng #{c.contractId || c.contract_id} - Phòng ID: {c.roomId || c.room_id}
+                          </p>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-surface-500">
+                            <span>Tiền cọc: <strong className="text-surface-700">{formatCurrency(c.depositAmount || c.deposit_amount || 0)}</strong></span>
+                            <span>Thuê từ: <strong className="text-surface-700">{formatDate(c.startDate || c.start_date)}</strong></span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 shrink-0 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDraft(c.contractId || c.contract_id)}
+                            className="px-3 py-1.5 bg-white border border-danger-200 text-danger-600 text-xs font-semibold rounded-xl hover:bg-danger-50 transition-colors cursor-pointer"
+                          >
+                            Từ chối
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectPendingContract(c)}
+                            className="px-3 py-1.5 bg-primary-600 text-white text-xs font-semibold rounded-xl hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
+                          >
+                            Xem & Ký
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

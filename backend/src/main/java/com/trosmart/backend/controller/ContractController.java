@@ -70,4 +70,34 @@ public class ContractController {
         }
         return ResponseEntity.ok(response);
     }
+
+    // 5. API Lấy danh sách hợp đồng chờ ký của Chủ nhà
+    // URL: GET http://localhost:8080/api/contracts/owner/{ownerId}/pending
+    @GetMapping("/owner/{ownerId}/pending")
+    public ResponseEntity<java.util.List<Contract>> getPendingContractsByOwner(@PathVariable Long ownerId) {
+        return ResponseEntity.ok(contractService.getPendingContractsByOwnerId(ownerId));
+    }
+
+    // 6. API Lấy danh sách hợp đồng chờ ký của Khách thuê
+    // URL: GET http://localhost:8080/api/contracts/tenant/{tenantId}/pending
+    @GetMapping("/tenant/{tenantId}/pending")
+    public ResponseEntity<java.util.List<Contract>> getPendingContractsByTenant(@PathVariable Long tenantId) {
+        return ResponseEntity.ok(contractService.getPendingContractsByTenantId(tenantId));
+    }
+
+    // 7. API Xóa hợp đồng nháp
+    // URL: DELETE http://localhost:8080/api/contracts/{contractId}
+    @DeleteMapping("/{contractId}")
+    public ResponseEntity<Void> deleteContract(@PathVariable Long contractId) {
+        contractService.deleteContract(contractId);
+        return ResponseEntity.ok().build();
+    }
+
+    // 8. API Sinh lại OTP mới cho hợp đồng chờ ký
+    // URL: POST http://localhost:8080/api/contracts/{contractId}/regenerate-otp
+    @PostMapping("/{contractId}/regenerate-otp")
+    public ResponseEntity<Contract> regenerateOtp(@PathVariable Long contractId) {
+        Contract contract = contractService.regenerateOtp(contractId);
+        return ResponseEntity.ok(contract);
+    }
 }

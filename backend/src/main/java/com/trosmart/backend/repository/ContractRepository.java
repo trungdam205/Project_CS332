@@ -10,4 +10,6 @@ import java.util.List;
 public interface ContractRepository extends JpaRepository<Contract, Long> {
     List<Contract> findByTenantId(Long tenantId);
     List<Contract> findByRoomIdAndStatus(Long roomId, String status);
+    List<Contract> findByOwnerIdAndStatus(Long ownerId, String status);
+    List<Contract> findByTenantIdAndStatus(Long tenantId, String status);
 }

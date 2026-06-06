@@ -38,7 +38,7 @@ public class RoomServiceImpl implements RoomService {
         this.roomAmenityRepository = roomAmenityRepository;
     }
     @Override
-    public List<RoomResponse> searchRooms(String district, Long minPrice, Long maxPrice, String status, String type) {
+    public List<RoomResponse> searchRooms(String district, String ward, String street, Long minPrice, Long maxPrice, String status, String type, List<Long> amenityIds) {
         List<Room> allRooms = roomRepository.findAll();
 
         return allRooms.stream()
@@ -46,8 +46,21 @@ public class RoomServiceImpl implements RoomService {
                 .filter(room -> status == null || room.getStatus().name().equalsIgnoreCase(status))
                 .filter(room -> minPrice == null || room.getBasePrice().longValue() >= minPrice)
                 .filter(room -> maxPrice == null || room.getBasePrice().longValue() <= maxPrice)
-                .filter(room -> district == null || room.getProperty().getDistrict().toLowerCase().contains(district.toLowerCase()))
-                .filter(room -> type == null || (room.getProperty() != null && room.getProperty().getType().toString().toLowerCase().contains(type.toLowerCase())))                .map(RoomResponse::fromEntity)
+                .filter(room -> district == null || (room.getProperty() != null && room.getProperty().getDistrict() != null && room.getProperty().getDistrict().toLowerCase().contains(district.toLowerCase())))
+                .filter(room -> ward == null || (room.getProperty() != null && room.getProperty().getWard() != null && room.getProperty().getWard().toLowerCase().contains(ward.toLowerCase())))
+                .filter(room -> street == null || (room.getProperty() != null && room.getProperty().getStreet() != null && room.getProperty().getStreet().toLowerCase().contains(street.toLowerCase())))
+                .filter(room -> type == null || (room.getProperty() != null && room.getProperty().getType() != null && room.getProperty().getType().toString().toLowerCase().contains(type.toLowerCase())))
+                .filter(room -> {
+                    if (amenityIds == null || amenityIds.isEmpty()) return true;
+                    List<Long> roomAmenityIds = room.getRoomAmenities() != null 
+                        ? room.getRoomAmenities().stream()
+                            .filter(ra -> ra.getAmenity() != null)
+                            .map(ra -> ra.getAmenity().getAmenityId())
+                            .collect(Collectors.toList())
+                        : new ArrayList<>();
+                    return roomAmenityIds.containsAll(amenityIds);
+                })
+                .map(RoomResponse::fromEntity)
                 .collect(Collectors.toList());
     }
 
