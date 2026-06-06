@@ -21,6 +21,7 @@ import { useAuth } from '../../context/AuthContext'
 import { billApi } from '../../api/billApi'
 import { userApi } from '../../api/userApi'
 import { chatApi } from '../../api/chatApi'
+import { contractApi } from '../../api/contractApi'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
@@ -28,6 +29,7 @@ import { formatDate } from '../../utils/formatDate'
 export default function MyBillsPage() {
   const { user } = useAuth()
   const [bills, setBills] = useState([])
+  const [hasRoom, setHasRoom] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   
@@ -62,12 +64,25 @@ export default function MyBillsPage() {
     try {
       setLoading(true)
       setError('')
-      const res = await billApi.getBillsForTenant(user.userId)
-      const list = res.data?.data || res.data
-      setBills(Array.isArray(list) ? list : [])
+      
+      // 1. Kiểm tra xem người dùng có hợp đồng hoạt động (phòng thuê) không
+      const contractRes = await contractApi.getActiveForTenant(user.userId)
+      const contract = contractRes.data?.data || contractRes.data
+      
+      if (contract && contract.status === 'active' && (contract.roomId || contract.room_id)) {
+        setHasRoom(true)
+        // 2. Tải hóa đơn nếu đã có phòng thuê
+        const res = await billApi.getBillsForTenant(user.userId)
+        const list = res.data?.data || res.data
+        setBills(Array.isArray(list) ? list : [])
+      } else {
+        setHasRoom(false)
+        setBills([])
+      }
     } catch (err) {
       console.error(err)
-      setError('Không thể tải danh sách hóa đơn.')
+      setError('Không thể tải thông tin phòng và hóa đơn.')
+      setHasRoom(false)
     } finally {
       setLoading(false)
     }
@@ -179,7 +194,23 @@ export default function MyBillsPage() {
         </div>
       )}
 
-      {selectedBill ? (
+      {!hasRoom ? (
+        <div className="bg-white border border-surface-200 rounded-3xl p-8 sm:p-12 text-center max-w-md mx-auto shadow-xl animate-fade-in print:hidden">
+          <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-primary-600 shadow-inner">
+            <Receipt size={32} />
+          </div>
+          <h2 className="text-xl font-bold text-surface-900 mb-2">Bạn chưa có phòng thuê</h2>
+          <p className="text-sm text-surface-500 mb-6 leading-relaxed">
+            Bạn hiện tại chưa có hợp đồng thuê phòng nào đang hoạt động. Vui lòng ký hợp đồng trực tuyến hoặc liên hệ chủ trọ để được kích hoạt.
+          </p>
+          <a
+            href="/tenant"
+            className="inline-flex items-center justify-center px-6 py-3 bg-primary-600 hover:bg-primary-750 text-white font-semibold rounded-xl transition-all shadow-lg shadow-primary-500/10 text-sm cursor-pointer"
+          >
+            Tìm kiếm phòng trọ
+          </a>
+        </div>
+      ) : selectedBill ? (
         /* DETAIL RECEIPT MODE */
         <div className="space-y-6">
           <div className="bg-white border border-surface-200 rounded-3xl p-6 sm:p-8 shadow-xl shadow-surface-100/50 relative overflow-hidden print:border-none print:shadow-none print:p-0">
