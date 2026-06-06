@@ -25,6 +25,60 @@ const PRICE_RANGES = [
 // Local in-memory caching to avoid N+1 duplicate database requests for property details
 const propertyCache = {}
 
+// ===================== SEARCH ALGORITHMS =====================
+const removeAccents = (str) => {
+  if (!str) return ''
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+}
+
+const getLevenshteinDistance = (a, b) => {
+  if (a.length === 0) return b.length
+  if (b.length === 0) return a.length
+  const matrix = []
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i]
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1]
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        )
+      }
+    }
+  }
+  return matrix[b.length][a.length]
+}
+
+const fuzzyMatch = (query, targetText) => {
+  if (!targetText) return false
+  const t = targetText.toLowerCase()
+  if (t.includes(query)) return true
+
+  const normQ = removeAccents(query)
+  const normT = removeAccents(t)
+  if (normT.includes(normQ)) return true
+
+  const qWords = normQ.split(/\s+/).filter(w => w.length > 0)
+  const tWords = normT.split(/\s+/).filter(w => w.length > 0)
+
+  if (qWords.length === 0) return true
+
+  for (const qw of qWords) {
+    if (qw.length <= 2) {
+      if (!tWords.includes(qw)) return false
+    } else {
+      const maxDist = qw.length <= 4 ? 1 : 2
+      const hasMatch = tWords.some(tw => getLevenshteinDistance(qw, tw) <= maxDist || tw.includes(qw))
+      if (!hasMatch) return false
+    }
+  }
+  return true
+}
+
 export default function TenantHomePage() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -172,15 +226,16 @@ export default function TenantHomePage() {
     // 1. Text Search (title, description, address, property name, room number)
     if (search) {
       const q = search.toLowerCase()
-      const titleMatch = item.title?.toLowerCase().includes(q)
-      const descMatch = item.description?.toLowerCase().includes(q)
-      const propMatch = room.propertyName?.toLowerCase().includes(q)
-      const roomNumMatch = room.roomNumber?.toLowerCase().includes(q)
 
-      const streetMatch = prop?.street?.toLowerCase().includes(q)
-      const wardMatch = prop?.ward?.toLowerCase().includes(q)
-      const districtMatch = prop?.district?.toLowerCase().includes(q)
-      const cityMatch = prop?.city?.toLowerCase().includes(q)
+      const titleMatch = fuzzyMatch(q, item.title)
+      const descMatch = fuzzyMatch(q, item.description)
+      const propMatch = fuzzyMatch(q, room.propertyName)
+      const roomNumMatch = fuzzyMatch(q, room.roomNumber)
+
+      const streetMatch = fuzzyMatch(q, prop?.street)
+      const wardMatch = fuzzyMatch(q, prop?.ward)
+      const districtMatch = fuzzyMatch(q, prop?.district)
+      const cityMatch = fuzzyMatch(q, prop?.city)
 
       if (
         !titleMatch &&
