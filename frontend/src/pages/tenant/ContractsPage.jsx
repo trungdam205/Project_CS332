@@ -650,17 +650,10 @@ export default function ContractsPage() {
                         <div className="flex gap-2 shrink-0 justify-end">
                           <button
                             type="button"
-                            onClick={() => handleDeleteDraft(c.contractId || c.contract_id)}
-                            className="px-3 py-1.5 bg-white border border-danger-200 text-danger-600 text-xs font-semibold rounded-xl hover:bg-danger-50 transition-colors cursor-pointer"
-                          >
-                            Từ chối
-                          </button>
-                          <button
-                            type="button"
                             onClick={() => selectPendingContract(c)}
                             className="px-3 py-1.5 bg-primary-600 text-white text-xs font-semibold rounded-xl hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
                           >
-                            Xem & Ký
+                            Xem chi tiết
                           </button>
                         </div>
                       </div>
