@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin, Pencil } from 'lucide-react'
+import { DoorOpen, Plus, ArrowRightLeft, ChevronDown, Maximize2, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
@@ -127,7 +127,32 @@ export default function RoomsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!form.roomNumber.trim() || !selectedPropertyId) return
+    if (!selectedPropertyId) return
+
+    if (!form.roomNumber.trim()) {
+      alert('Vui lòng nhập số phòng!')
+      return
+    }
+    if (!form.areaSqm || parseFloat(form.areaSqm) <= 0) {
+      alert('Vui lòng nhập diện tích hợp lệ (> 0)!')
+      return
+    }
+    if (!form.maxCapacity || parseInt(form.maxCapacity) <= 0) {
+      alert('Vui lòng nhập sức chứa hợp lệ (> 0)!')
+      return
+    }
+    if (!form.basePrice || parseFloat(form.basePrice) <= 0) {
+      alert('Vui lòng nhập giá phòng hợp lệ (> 0)!')
+      return
+    }
+    if (form.elecKind === 'elec_service' && (!form.elecPriceKwh || parseFloat(form.elecPriceKwh) <= 0)) {
+      alert('Vui lòng nhập giá điện hợp lệ (> 0) cho điện kinh doanh!')
+      return
+    }
+    if (!form.waterPriceM3 || parseFloat(form.waterPriceM3) <= 0) {
+      alert('Vui lòng nhập giá nước hợp lệ (> 0)!')
+      return
+    }
 
     try {
       setSaving(true)
@@ -136,12 +161,12 @@ export default function RoomsPage() {
 
       const payload = {
         roomNumber: form.roomNumber,
-        areaSqm: parseFloat(form.areaSqm) || 0,
-        maxCapacity: parseInt(form.maxCapacity) || 1,
+        areaSqm: parseFloat(form.areaSqm),
+        maxCapacity: parseInt(form.maxCapacity),
         bedrooms: isStudioOrMini ? 1 : parseInt(form.bedrooms) || 1,
-        basePrice: parseFloat(form.basePrice) || 0,
-        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : (parseFloat(form.elecPriceKwh) || 0),
-        waterPriceM3: parseFloat(form.waterPriceM3) || 0,
+        basePrice: parseFloat(form.basePrice),
+        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : parseFloat(form.elecPriceKwh),
+        waterPriceM3: parseFloat(form.waterPriceM3),
         elecKind: form.elecKind,
       }
 
@@ -169,6 +194,18 @@ export default function RoomsPage() {
     } catch (err) {
       console.error(err)
       alert(err.response?.data?.message || 'Không thể đổi trạng thái phòng.')
+    }
+  }
+
+  const handleDeleteRoom = async (room) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa phòng ${room.roomNumber} không?`)) return
+    try {
+      await roomApi.delete(room.roomId)
+      alert('Đã xóa phòng thành công!')
+      fetchRooms(selectedPropertyId)
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể xóa phòng này.')
     }
   }
 
@@ -312,15 +349,28 @@ export default function RoomsPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-2 mt-4 pt-3 border-t border-surface-100">
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         handleStatusToggle(room)
                       }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors cursor-pointer"
                       title="Đổi trạng thái"
                     >
                       <ArrowRightLeft size={13} />
                       Đổi trạng thái
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteRoom(room)
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-lg bg-danger-50 text-danger-600 hover:bg-danger-100 transition-colors cursor-pointer"
+                      title="Xóa phòng"
+                    >
+                      <Trash2 size={13} />
+                      Xóa
                     </button>
                   </div>
                 </div>
@@ -351,13 +401,14 @@ export default function RoomsPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Diện tích (m²)</label>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Diện tích (m²) *</label>
               <input
                 type="number"
                 step="0.1"
                 value={form.areaSqm}
                 onChange={(e) => handleChange('areaSqm', e.target.value)}
                 placeholder="VD: 25"
+                required
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
@@ -365,12 +416,13 @@ export default function RoomsPage() {
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người)</label>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người) *</label>
               <input
                 type="number"
                 value={form.maxCapacity}
                 onChange={(e) => handleChange('maxCapacity', e.target.value)}
                 placeholder="VD: 2"
+                required
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
@@ -390,12 +442,13 @@ export default function RoomsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ)</label>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ) *</label>
               <input
                 type="number"
                 value={form.basePrice}
                 onChange={(e) => handleChange('basePrice', e.target.value)}
                 placeholder="VD: 3500000"
+                required
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
@@ -423,7 +476,9 @@ export default function RoomsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Giá điện (₫/kWh)</label>
+              <label className="block text-sm font-medium text-surface-700 mb-1">
+                Giá điện (₫/kWh) {form.elecKind !== 'elec_normal' && '*'}
+              </label>
               <input
                 type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
                 step={form.elecKind === 'elec_normal' ? undefined : '100'}
@@ -434,18 +489,20 @@ export default function RoomsPage() {
                   }
                 }}
                 disabled={form.elecKind === 'elec_normal'}
+                required={form.elecKind !== 'elec_normal'}
                 placeholder={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : 'VD: 3500'}
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³)</label>
+              <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³) *</label>
               <input
                 type="number"
                 step="1000"
                 value={form.waterPriceM3}
                 onChange={(e) => handleChange('waterPriceM3', e.target.value)}
                 placeholder="VD: 15000"
+                required
                 className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
