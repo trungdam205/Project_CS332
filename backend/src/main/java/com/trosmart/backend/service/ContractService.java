@@ -33,6 +33,12 @@ public class ContractService {
             throw new RuntimeException("Phòng (room_id=" + roomId + ") không tồn tại. Vui lòng kiểm tra roomId trong request.");
         }
 
+        String roomStatus = jdbcTemplate.queryForObject(
+                "SELECT status FROM `room` WHERE room_id = ?", String.class, roomId);
+        if ("unavailable".equalsIgnoreCase(roomStatus)) {
+            throw new RuntimeException("Phòng này đã được cho thuê (trạng thái: unavailable) và không thể tạo thêm hợp đồng mới!");
+        }
+
         Integer tenantExists = jdbcTemplate.queryForObject(
                 "SELECT COUNT(1) FROM `user` WHERE user_id = ?", Integer.class, tenantId);
         if (tenantExists == null || tenantExists == 0) {

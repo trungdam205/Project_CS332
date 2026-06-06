@@ -182,6 +182,12 @@ export default function ContractsPage() {
       return
     }
 
+    const selectedRoom = rooms.find((r) => r.roomId === Number(form.roomId))
+    if (selectedRoom && selectedRoom.status?.toLowerCase() === 'unavailable') {
+      setError('Phòng này đã được cho thuê và ở trạng thái không khả dụng (unavailable). Không thể tạo hợp đồng mới!')
+      return
+    }
+
     try {
       setSubmitting(true)
       setError('')
@@ -373,11 +379,19 @@ export default function ContractsPage() {
                   required
                 >
                   <option value="">-- Chọn phòng --</option>
-                  {rooms.map((r) => (
-                    <option key={r.roomId} value={r.roomId}>
-                      Phòng {r.roomNumber} - {formatCurrency(r.basePrice)} ({r.status})
-                    </option>
-                  ))}
+                  {rooms.map((r) => {
+                    const isRented = r.status?.toLowerCase() === 'unavailable'
+                    return (
+                      <option 
+                        key={r.roomId} 
+                        value={r.roomId}
+                        disabled={isRented}
+                        className={isRented ? 'text-surface-400 bg-surface-50 cursor-not-allowed' : ''}
+                      >
+                        Phòng {r.roomNumber} - {formatCurrency(r.basePrice)} {isRented ? '(Đã cho thuê)' : '(Trống)'}
+                      </option>
+                    )
+                  })}
                 </select>
               </div>
             </div>
