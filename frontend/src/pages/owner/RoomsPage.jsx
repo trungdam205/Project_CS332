@@ -280,7 +280,8 @@ export default function RoomsPage() {
             return (
               <div
                 key={room.roomId}
-                className="bg-white rounded-2xl shadow-sm border border-surface-100 overflow-hidden hover:shadow-md transition-shadow"
+                onClick={() => navigate(`/owner/rooms/${room.roomId}`)}
+                className="bg-white rounded-2xl shadow-sm border border-surface-100 overflow-hidden hover:shadow-md hover:border-primary-200 transition-all cursor-pointer"
               >
                 <div className="p-5">
                   {/* Room number + Status */}
@@ -311,28 +312,15 @@ export default function RoomsPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-2 mt-4 pt-3 border-t border-surface-100">
                     <button
-                      onClick={() => navigate(`/owner/rooms/${room.roomId}`)}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors"
-                      title="Xem chi tiết"
-                    >
-                      <Maximize2 size={13} />
-                      Chi tiết
-                    </button>
-                    <button
-                      onClick={() => openEdit(room)}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
-                      title="Sửa phòng"
-                    >
-                      <Pencil size={13} />
-                      Sửa
-                    </button>
-                    <button
-                      onClick={() => handleStatusToggle(room)}
-                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleStatusToggle(room)
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-warning-50 text-warning-600 hover:bg-warning-50/80 transition-colors"
                       title="Đổi trạng thái"
                     >
                       <ArrowRightLeft size={13} />
-                      Trạng thái
+                      Đổi trạng thái
                     </button>
                   </div>
                 </div>

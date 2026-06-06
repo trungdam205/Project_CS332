@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, DoorOpen, Plus, Trash2, Zap, Droplets, Users, Ruler, Tag,
-  Calendar, Mail, Phone, MessageSquare, FileText, PlusCircle, User, ShieldAlert
+  Calendar, Mail, Phone, MessageSquare, FileText, PlusCircle, User, ShieldAlert,
+  Pencil
 } from 'lucide-react'
 import { roomApi } from '../../api/roomApi'
 import { amenityApi } from '../../api/amenityApi'
 import { contractApi } from '../../api/contractApi'
 import { chatApi } from '../../api/chatApi'
+import { propertyApi } from '../../api/propertyApi'
 import { getAssetUrl } from '../../api/axiosInstance'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
@@ -41,13 +43,35 @@ const STATUS_MAP = {
   UNAVAILABLE: { label: 'Đã cho thuê', bg: 'bg-danger-50', text: 'text-danger-500', dot: 'bg-danger-500' },
 }
 
+const ELEC_KINDS = [
+  { value: 'elec_normal', label: 'Điện sinh hoạt' },
+  { value: 'elec_service', label: 'Điện kinh doanh' },
+]
+
+const emptyForm = {
+  roomNumber: '',
+  areaSqm: '',
+  maxCapacity: '',
+  bedrooms: 1,
+  basePrice: '',
+  elecPriceKwh: '',
+  waterPriceM3: '',
+  elecKind: 'elec_normal',
+}
+
 export default function RoomDetailPage() {
   const { roomId: id } = useParams()
   const navigate = useNavigate()
 
   const [room, setRoom] = useState(null)
+  const [property, setProperty] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  // Edit Modal state
+  const [showModal, setShowModal] = useState(false)
+  const [form, setForm] = useState({ ...emptyForm })
+  const [saving, setSaving] = useState(false)
 
   // Renting details
   const [activeRent, setActiveRent] = useState(null)
@@ -73,6 +97,17 @@ export default function RoomDetailPage() {
       const res = await roomApi.getById(id)
       const data = res.data?.data !== undefined ? res.data.data : res.data
       setRoom(data)
+
+      if (data?.propertyId) {
+        try {
+          const propRes = await propertyApi.getById(data.propertyId)
+          const propData = propRes.data?.data || propRes.data
+          setProperty(propData)
+        } catch (err) {
+          console.error('Không thể tải chi tiết khu trọ:', err)
+        }
+      }
+
       if (data.status === 'unavailable' || data.status === 'UNAVAILABLE') {
         fetchActiveRent(id)
       }
@@ -142,6 +177,54 @@ export default function RoomDetailPage() {
     setRemoveTarget(null)
   }
 
+  const openEdit = () => {
+    setForm({
+      roomNumber: room.roomNumber || '',
+      areaSqm: room.areaSqm || '',
+      maxCapacity: room.maxCapacity || '',
+      bedrooms: room.bedrooms || 1,
+      basePrice: room.basePrice || '',
+      elecPriceKwh: room.elecPriceKwh || '',
+      waterPriceM3: room.waterPriceM3 || '',
+      elecKind: room.elecKind || 'elec_normal',
+    })
+    setShowModal(true)
+  }
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault()
+    if (!form.roomNumber.trim()) return
+
+    try {
+      setSaving(true)
+      const isStudioOrMini = property?.type === 'studio' || property?.type === 'mini_apartment'
+
+      const payload = {
+        roomNumber: form.roomNumber,
+        areaSqm: parseFloat(form.areaSqm) || 0,
+        maxCapacity: parseInt(form.maxCapacity) || 1,
+        bedrooms: isStudioOrMini ? 1 : parseInt(form.bedrooms) || 1,
+        basePrice: parseFloat(form.basePrice) || 0,
+        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : (parseFloat(form.elecPriceKwh) || 0),
+        waterPriceM3: parseFloat(form.waterPriceM3) || 0,
+        elecKind: form.elecKind,
+      }
+
+      await roomApi.update(id, payload)
+      setShowModal(false)
+      fetchRoom()
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể lưu thông tin phòng. Vui lòng thử lại.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleFormChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
   // Lọc amenities chưa được gán vào phòng
   const assignedIds = new Set((room?.amenities || []).map((a) => a.amenityId))
   const availableAmenities = allAmenities.filter((a) => !assignedIds.has(a.amenityId))
@@ -190,10 +273,19 @@ export default function RoomDetailPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-surface-100 p-6">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold text-surface-900">Thông tin phòng</h2>
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${statusInfo.bg} ${statusInfo.text}`}>
-            <span className={`w-2 h-2 rounded-full ${statusInfo.dot}`} />
-            {statusInfo.label}
-          </span>
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={openEdit}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shadow-sm cursor-pointer"
+            >
+              <Pencil size={13} className="text-slate-500" />
+              Sửa thông tin
+            </button>
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full ${statusInfo.bg} ${statusInfo.text}`}>
+              <span className={`w-2 h-2 rounded-full ${statusInfo.dot}`} />
+              {statusInfo.label}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -518,6 +610,148 @@ export default function RoomDetailPage() {
         confirmText="Xóa"
         danger
       />
+
+      {/* Edit Room Modal */}
+      {property && (
+        <Modal
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          title="Chỉnh sửa thông tin phòng"
+          size="lg"
+        >
+          <form onSubmit={handleEditSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Số phòng *</label>
+                <input
+                  type="text"
+                  value={form.roomNumber}
+                  onChange={(e) => handleFormChange('roomNumber', e.target.value)}
+                  placeholder="VD: P101"
+                  required
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Diện tích (m²)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={form.areaSqm}
+                  onChange={(e) => handleFormChange('areaSqm', e.target.value)}
+                  placeholder="VD: 25"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người)</label>
+                <input
+                  type="number"
+                  value={form.maxCapacity}
+                  onChange={(e) => handleFormChange('maxCapacity', e.target.value)}
+                  placeholder="VD: 2"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Số phòng ngủ</label>
+                <select
+                  value={property.type === 'studio' || property.type === 'mini_apartment' ? 1 : form.bedrooms || 1}
+                  onChange={(e) => handleFormChange('bedrooms', parseInt(e.target.value) || 1)}
+                  disabled={property.type === 'studio' || property.type === 'mini_apartment'}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed"
+                >
+                  <option value={1}>1 phòng ngủ</option>
+                  <option value={2}>2 phòng ngủ</option>
+                  <option value={3}>3 phòng ngủ</option>
+                  <option value={4}>4 phòng ngủ</option>
+                  <option value={5}>5 phòng ngủ</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ)</label>
+                <input
+                  type="number"
+                  value={form.basePrice}
+                  onChange={(e) => handleFormChange('basePrice', e.target.value)}
+                  placeholder="VD: 3500000"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Loại điện</label>
+                <select
+                  value={form.elecKind}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    handleFormChange('elecKind', val)
+                    if (val === 'elec_normal') {
+                      handleFormChange('elecPriceKwh', '')
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                >
+                  {ELEC_KINDS.map((e) => (
+                    <option key={e.value} value={e.value}>
+                      {e.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Giá điện (₫/kWh)</label>
+                <input
+                  type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
+                  step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                  value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
+                  onChange={(e) => {
+                    if (form.elecKind !== 'elec_normal') {
+                      handleFormChange('elecPriceKwh', e.target.value)
+                    }
+                  }}
+                  disabled={form.elecKind === 'elec_normal'}
+                  placeholder={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : 'VD: 3500'}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³)</label>
+                <input
+                  type="number"
+                  step="1000"
+                  value={form.waterPriceM3}
+                  onChange={(e) => handleFormChange('waterPriceM3', e.target.value)}
+                  placeholder="VD: 15000"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2.5 text-sm font-medium rounded-xl border border-surface-300 text-surface-700 hover:bg-surface-50 transition-colors"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 text-sm font-medium rounded-xl bg-primary-600 text-white hover:bg-primary-700 transition-colors disabled:opacity-50"
+              >
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
