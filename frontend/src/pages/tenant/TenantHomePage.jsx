@@ -211,7 +211,14 @@ export default function TenantHomePage() {
     }
 
     // 4. Bedrooms
-    if (bedroomFilter > 0 && getBedrooms(room, prop) !== bedroomFilter) return false
+    if (bedroomFilter > 0) {
+      const roomBeds = getBedrooms(room, prop)
+      if (bedroomFilter === 4) {
+        if (roomBeds <= 3) return false
+      } else {
+        if (roomBeds !== bedroomFilter) return false
+      }
+    }
 
     return true
   })
@@ -315,7 +322,7 @@ export default function TenantHomePage() {
           <div className="border-t border-surface-100 py-4">
             <p className="text-xs font-bold text-surface-400 uppercase tracking-wider mb-3">Số phòng ngủ</p>
             <div className="flex flex-wrap gap-2">
-              {[0, 1, 2, 3].map((n) => (
+              {[0, 1, 2, 3, 4].map((n) => (
                 <button
                   key={n}
                   onClick={() => {
@@ -328,7 +335,7 @@ export default function TenantHomePage() {
                       : 'bg-surface-50 text-surface-600 hover:bg-surface-100'
                   }`}
                 >
-                  {n === 0 ? 'Tất cả' : `${n} PN`}
+                  {n === 0 ? 'Tất cả' : n === 4 ? 'Nhiều hơn 3 PN' : `${n} PN`}
                 </button>
               ))}
             </div>
