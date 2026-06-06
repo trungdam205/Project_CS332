@@ -7,6 +7,7 @@ import { chatApi } from '../../api/chatApi'
 import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import AuthModal from '../../components/auth/AuthModal'
 
@@ -433,8 +434,8 @@ export default function TenantHomePage() {
                         
                         {/* Meta items */}
                         <div className="flex items-center gap-4 text-surface-500 text-xs font-semibold mb-3 flex-wrap">
-                          <span className="flex items-center gap-1.5"><BedIcon /> {beds} bedroom</span>
-                          <span className="flex items-center gap-1.5"><BathIcon /> {baths} bath</span>
+                          <span className="flex items-center gap-1.5"><BedIcon /> {beds} phòng ngủ</span>
+                          <span className="flex items-center gap-1.5"><BathIcon /> {baths} phòng tắm</span>
                           {hasWifi && <span className="flex items-center gap-1.5"><WifiIcon /> WiFi</span>}
                         </div>
 
@@ -445,10 +446,10 @@ export default function TenantHomePage() {
 
                       <div className="flex flex-wrap items-center gap-3.5">
                         <span className="px-3 py-1 bg-primary-600 text-white rounded-full text-[10px] font-bold tracking-wide">
-                          Available {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '28 Nov 2021'}
+                          Ngày đăng: {item.publishedAt ? formatDate(item.publishedAt) : '28/11/2021'}
                         </span>
                         <p className="text-xs text-surface-500 font-medium">
-                          from <strong className="text-primary-600 text-base font-bold ml-1">{formatCurrency(room?.basePrice)}</strong>/month
+                          từ <strong className="text-primary-600 text-base font-bold ml-1">{formatCurrency(room?.basePrice)}</strong>/tháng
                         </p>
                       </div>
                     </div>
@@ -459,13 +460,13 @@ export default function TenantHomePage() {
                         onClick={() => handleContact(item)}
                         className="flex-1 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-full transition-all cursor-pointer text-center"
                       >
-                        Contact
+                        Liên hệ
                       </button>
                       <button
                         onClick={() => navigate(`/tenant/posts/${item.postId}`)}
                         className="flex-1 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-full transition-all cursor-pointer text-center"
                       >
-                        Detail
+                        Chi tiết
                       </button>
                     </div>
                   </div>

@@ -23,6 +23,7 @@ import { userApi } from '../../api/userApi'
 import { chatApi } from '../../api/chatApi'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { formatDate } from '../../utils/formatDate'
 
 export default function MyBillsPage() {
   const { user } = useAuth()
@@ -389,7 +390,7 @@ export default function MyBillsPage() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-surface-900">Hóa đơn Kỳ tháng {b.billingMonth}/{b.billingYear}</h3>
-                        <p className="text-xs text-surface-450 mt-0.5">Phòng {b.roomNumber || 'Trống'} • Ngày lập: {new Date(b.billingDate).toLocaleDateString('vi-VN')}</p>
+                        <p className="text-xs text-surface-450 mt-0.5">Phòng {b.roomNumber || 'Trống'} • Ngày lập: {formatDate(b.billingDate)}</p>
                         <p className="text-sm font-bold text-surface-950 mt-1.5">{formatCurrency(b.totalAmount)}</p>
                       </div>
                     </div>

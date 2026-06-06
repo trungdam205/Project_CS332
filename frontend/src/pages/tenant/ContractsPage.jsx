@@ -21,7 +21,7 @@ import { roomApi } from '../../api/roomApi'
 import { propertyApi } from '../../api/propertyApi'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
-import { formatDate } from '../../utils/formatDate'
+import { formatDate, formatDateTime } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 
 const SIGNING_STEPS = [
@@ -310,7 +310,7 @@ export default function ContractsPage() {
                       <div className="inline-block border-2 border-accent-300 bg-accent-50/50 rounded-xl px-4 py-1.5 text-accent-700 text-[10px] font-bold tracking-widest uppercase rotate-[-2deg] my-2 select-none">
                         Đã ký điện tử
                       </div>
-                      <p className="text-[10px] text-surface-400">Thời gian ký: {activeContract.signedAt ? new Date(activeContract.signedAt).toLocaleString('vi-VN') : '...'}</p>
+                      <p className="text-[10px] text-surface-400">Thời gian ký: {activeContract.signedAt ? formatDateTime(activeContract.signedAt) : '...'}</p>
                     </>
                   ) : (
                     <>
