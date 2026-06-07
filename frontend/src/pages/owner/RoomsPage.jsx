@@ -599,7 +599,7 @@ export default function RoomsPage() {
               </label>
               <input
                 type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
-                step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                step={form.elecKind === 'elec_normal' ? undefined : 'any'}
                 min={form.elecKind === 'elec_normal' ? undefined : '1'}
                 value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
                 onChange={(e) => {
@@ -617,7 +617,7 @@ export default function RoomsPage() {
               <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³) *</label>
               <input
                 type="number"
-                step="1000"
+                step="any"
                 min="1"
                 value={form.waterPriceM3}
                 onChange={(e) => handleChange('waterPriceM3', e.target.value)}

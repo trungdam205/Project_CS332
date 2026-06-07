@@ -684,7 +684,7 @@ export default function PropertiesPage() {
                 <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Giá nước mặc định (₫/m³)</label>
                 <input
                   type="number"
-                  step="1000"
+                  step="any"
                   value={form.waterPriceM3}
                   onChange={(e) => handleChange('waterPriceM3', e.target.value)}
                   placeholder="VD: 15000"
@@ -715,7 +715,7 @@ export default function PropertiesPage() {
                 <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Giá điện (₫/kWh)</label>
                 <input
                   type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
-                  step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                  step={form.elecKind === 'elec_normal' ? undefined : 'any'}
                   value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
                   onChange={(e) => {
                     if (form.elecKind !== 'elec_normal') {
@@ -750,7 +750,7 @@ export default function PropertiesPage() {
               <div className="md:col-span-1">
                 <input
                   type="number"
-                  step="1000"
+                  step="any"
                   value={currentAmenityFee}
                   onChange={(e) => setCurrentAmenityFee(e.target.value)}
                   placeholder="Phí hàng tháng (VD: 50000)"
