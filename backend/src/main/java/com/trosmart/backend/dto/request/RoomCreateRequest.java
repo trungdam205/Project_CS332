@@ -88,4 +88,12 @@ public class RoomCreateRequest {
     public void setBedrooms(Integer bedrooms) {
         this.bedrooms = bedrooms;
     }
+
+    public void setPropertyId(Long propertyId) {
+        this.propertyId = propertyId;
+    }
+
+    public void setAmenities(List<RoomAmenityRequest> amenities) {
+        this.amenities = amenities;
+    }
 }
