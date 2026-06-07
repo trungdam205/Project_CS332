@@ -475,6 +475,11 @@ export default function ChatPage() {
     if (sending || !messageText.trim() || !selectedConvo) return
 
     const content = messageText.trim()
+    if (content.length > 1000) {
+      setChatError('Tin nhắn không được dài quá 1000 ký tự.')
+      return
+    }
+
     setMessageText('')
     setSending(true)
     
@@ -489,7 +494,8 @@ export default function ChatPage() {
       console.error('Error sending message:', err)
       // Restore input text so they don't have to retype
       setMessageText(content)
-      setChatError('Gửi tin nhắn thất bại. Vui lòng thử lại.')
+      const errorMsg = err.response?.data?.message || err.response?.data?.data || 'Gửi tin nhắn thất bại. Vui lòng thử lại.'
+      setChatError(errorMsg)
     } finally {
       setSending(false)
       // Refocus input field
@@ -812,6 +818,7 @@ export default function ChatPage() {
               <input
                 ref={inputRef}
                 type="text"
+                maxLength={1000}
                 disabled={getOtherParticipant(selectedConvo)?.deleted}
                 placeholder={getOtherParticipant(selectedConvo)?.deleted ? "Tài khoản này hiện không liên lạc được" : "Nhập tin nhắn..."}
                 value={messageText}
