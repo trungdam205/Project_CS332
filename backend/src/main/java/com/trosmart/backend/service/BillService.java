@@ -134,7 +134,13 @@ public class BillService {
         BigDecimal waterBill = record.getWaterAmount().multiply(waterUsage);
 
         // 5. Chi phí cố định khác
-        BigDecimal aminityBill = new BigDecimal("150000.00");
+        BigDecimal aminityBill = BigDecimal.ZERO;
+        com.trosmart.backend.entity.Room room = roomRepository.findById(roomId).orElse(null);
+        if (room != null && room.getRoomAmenities() != null) {
+            aminityBill = room.getRoomAmenities().stream()
+                    .map(ra -> ra.getMonthlyFee() != null ? ra.getMonthlyFee() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
         // Room monthly rent: use applied_normal_price from the Record
         BigDecimal roomBill = record.getAppliedNormalPrice() != null ? record.getAppliedNormalPrice() : BigDecimal.ZERO;
 
@@ -393,7 +399,13 @@ public class BillService {
         // 4. Tính toán tiền điện/nước
         BigDecimal elecBill = record.getElecAmount().multiply(elecUsage);
         BigDecimal waterBill = record.getWaterAmount().multiply(waterUsage);
-        BigDecimal amenityBill = new BigDecimal("150000.00");
+        BigDecimal amenityBill = BigDecimal.ZERO;
+        com.trosmart.backend.entity.Room room = roomRepository.findById(record.getRoomId()).orElse(null);
+        if (room != null && room.getRoomAmenities() != null) {
+            amenityBill = room.getRoomAmenities().stream()
+                    .map(ra -> ra.getMonthlyFee() != null ? ra.getMonthlyFee() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
         BigDecimal roomBill = record.getAppliedNormalPrice() != null ? record.getAppliedNormalPrice() : BigDecimal.ZERO;
         BigDecimal totalAmount = roomBill.add(elecBill).add(waterBill).add(amenityBill);
 

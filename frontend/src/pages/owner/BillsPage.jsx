@@ -27,7 +27,7 @@ import { formatCurrency } from '../../utils/formatCurrency'
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const CURRENT_YEAR = new Date().getFullYear()
-const YEARS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1]
+const YEARS = Array.from({ length: 11 }, (_, i) => CURRENT_YEAR - 5 + i)
 
 export default function BillsPage() {
   const { user } = useAuth()
@@ -292,6 +292,16 @@ export default function BillsPage() {
       return
     }
 
+    const isExists = roomBills.some(
+      b => Number(b.billingMonth) === Number(month) &&
+           Number(b.billingYear) === Number(year) &&
+           b.status?.toLowerCase() !== 'cancelled'
+    )
+    if (isExists) {
+      setError(`Hóa đơn cho Tháng ${month}/Năm ${year} của phòng này đã tồn tại và đang hoạt động!`)
+      return
+    }
+
     try {
       setSubmitting(true)
       setError('')
@@ -405,6 +415,12 @@ export default function BillsPage() {
   }
 
   // ---- Donut Chart (Chart.js style matching Dashboard) ----
+
+  const isBillAlreadyExists = roomBills.some(
+    b => Number(b.billingMonth) === Number(month) &&
+         Number(b.billingYear) === Number(year) &&
+         b.status?.toLowerCase() !== 'cancelled'
+  )
 
   if (loading) {
     return (
@@ -821,10 +837,19 @@ export default function BillsPage() {
               </p>
             </div>
 
+            {isBillAlreadyExists && (
+              <div className="p-4 bg-warning-50 text-warning-700 text-xs rounded-xl border border-warning-200 flex items-start gap-2.5">
+                <AlertTriangle size={18} className="shrink-0 mt-0.5 text-warning-600" />
+                <span>
+                  <strong>Lưu ý:</strong> Hóa đơn cho Tháng {month}/{year} của phòng này đã được tạo trước đó và đang hoạt động. Bạn không thể tạo trùng lặp hóa đơn.
+                </span>
+              </div>
+            )}
+
             <div className="flex justify-end pt-4 border-t border-surface-150">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || isBillAlreadyExists}
                 className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-60 text-white font-semibold rounded-xl transition-all shadow-lg shadow-primary-500/10"
               >
                 {submitting ? 'Đang xuất hóa đơn...' : 'Tạo hóa đơn'}
