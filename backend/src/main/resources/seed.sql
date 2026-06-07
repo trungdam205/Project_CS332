@@ -23,13 +23,13 @@ TRUNCATE TABLE `room_amenity`;
 TRUNCATE TABLE `amenity`;
 TRUNCATE TABLE `room`;
 TRUNCATE TABLE `properties`;
-TRUNCATE TABLE `user`;
-TRUNCATE TABLE `role`;
+TRUNCATE TABLE `User`;
+TRUNCATE TABLE `Role`;
 
 -- ─────────────────────────────────────────────────────────────
 -- 1. ROLE
 -- ─────────────────────────────────────────────────────────────
-INSERT INTO `role` (`role_id`, `name`, `description`) VALUES
+INSERT INTO `Role` (`role_id`, `name`, `description`) VALUES
     (1, 'admin',  'System administrator'),
     (2, 'owner',  'Property owner / landlord'),
     (3, 'tenant', 'Room tenant');
@@ -45,7 +45,7 @@ INSERT INTO `role` (`role_id`, `name`, `description`) VALUES
 --    user_id 7  : Vũ Thị Mai      (tenant - không có hợp đồng, đang tìm phòng)
 -- ─────────────────────────────────────────────────────────────
 
-INSERT INTO `user`
+INSERT INTO `User`
     (`user_id`, `email`, `password_hash`, `full_name`, `phone`, `role_id`,
      `avatar_url`, `cccd_number`, `qr_code_url`, `created_at`, `updated_at`)
 VALUES

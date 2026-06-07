@@ -1,11 +1,12 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/trosmart?allowPublicKeyRetrieval=true&useSSL=false
-    username: root
-    password: Duong2005@
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQLHOST:localhost}:${MYSQLPORT:3306}/${MYSQLDATABASE:trosmart}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh}
+    username: ${SPRING_DATASOURCE_USERNAME:${MYSQLUSER:root}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${MYSQLPASSWORD:123456}}
+    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: update
@@ -13,9 +14,9 @@ spring:
 
 app:
   jwt:
-    secret: trosmart-super-secret-key-256-bits-long-enough
+    secret: ${APP_JWT_SECRET:trosmart-super-secret-key-256-bits-long-enough}
     expiration-ms: 86400000
     refresh-expiration-days: 7
   upload:
-    base-dir: uploads
-  base-url: http://localhost:8081
+    base-dir: ${APP_UPLOAD_BASE_DIR:uploads}
+  base-url: ${APP_BASE_URL:http://localhost:8081}
