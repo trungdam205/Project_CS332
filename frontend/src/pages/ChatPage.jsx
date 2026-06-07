@@ -18,6 +18,8 @@ import { chatApi } from '../api/chatApi'
 import { postApi } from '../api/postApi'
 import { roomApi } from '../api/roomApi'
 import { billApi } from '../api/billApi'
+import { userApi } from '../api/userApi'
+import { contractApi } from '../api/contractApi'
 import { formatCurrency } from '../utils/formatCurrency'
 import { getAssetUrl } from '../api/axiosInstance'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
@@ -321,6 +323,9 @@ export default function ChatPage() {
   const [totalMessages, setTotalMessages] = useState(0)
   const lastMessageIdRef = useRef(null)
 
+  const [partnerProfile, setPartnerProfile] = useState(null)
+  const [rentingRoomsInfo, setRentingRoomsInfo] = useState([])
+
   // Capture router state parameters and clear them immediately to prevent double processing
   if (location.state?.conversationId) {
     pendingConvoIdRef.current = Number(location.state.conversationId)
@@ -437,6 +442,68 @@ export default function ChatPage() {
 
     fetchConvoRoomDetails()
   }, [selectedConvo])
+
+  // Fetch partner profile & tenant renting information
+  useEffect(() => {
+    if (!selectedConvo) {
+      setPartnerProfile(null)
+      setRentingRoomsInfo([])
+      return
+    }
+
+    const fetchPartnerDetails = async () => {
+      const partner = getOtherParticipant(selectedConvo)
+      if (!partner?.userId) return
+
+      // 1. Fetch partner profile
+      let profileData = null
+      try {
+        const res = await userApi.getById(partner.userId)
+        profileData = res.data?.data || res.data
+        setPartnerProfile(profileData)
+      } catch (err) {
+        console.error('Error fetching partner profile:', err)
+        setPartnerProfile(null)
+      }
+
+      // 2. Fetch renting room info if current user is Owner
+      if (isOwner) {
+        try {
+          const res = await contractApi.getActiveListForTenant(partner.userId)
+          const contracts = res.data?.data || res.data || []
+          const myContracts = contracts.filter(c => c.ownerId === user.userId || c.owner_id === user.userId)
+          
+          if (myContracts.length > 0) {
+            const roomPromises = myContracts.map(async (c) => {
+              const roomId = c.roomId || c.room_id
+              if (roomCache[roomId]) {
+                return roomCache[roomId].roomNumber
+              }
+              try {
+                const rRes = await roomApi.getById(roomId)
+                const rData = rRes.data?.data || rRes.data
+                roomCache[roomId] = rData
+                return rData.roomNumber
+              } catch {
+                return `ID ${roomId}`
+              }
+            })
+            const roomNumbers = await Promise.all(roomPromises)
+            setRentingRoomsInfo(roomNumbers)
+          } else {
+            setRentingRoomsInfo([])
+          }
+        } catch (err) {
+          console.error('Error fetching tenant renting contracts:', err)
+          setRentingRoomsInfo([])
+        }
+      } else {
+        setRentingRoomsInfo([])
+      }
+    }
+
+    fetchPartnerDetails()
+  }, [selectedConvo, isOwner, user])
 
   const fetchConversations = async () => {
     try {
@@ -707,7 +774,7 @@ export default function ChatPage() {
                       {getOtherParticipant(selectedConvo)?.fullName}
                     </h3>
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-surface-200 text-surface-700 rounded-md shrink-0">
-                      ID: {getOtherParticipant(selectedConvo)?.userId ? (isOwner ? 'T' : 'L') + getOtherParticipant(selectedConvo).userId : ''}
+                      ID: {getOtherParticipant(selectedConvo)?.userId ? (partnerProfile?.role === 'ROLE_OWNER' ? 'L' : partnerProfile?.role === 'ROLE_TENANT' ? 'T' : (isOwner ? 'T' : 'L')) + getOtherParticipant(selectedConvo).userId : ''}
                     </span>
                   </div>
                   {getOtherParticipant(selectedConvo)?.deleted ? (
@@ -717,7 +784,25 @@ export default function ChatPage() {
                     </span>
                   ) : (
                     <span className="text-[10px] text-surface-500 flex items-center gap-1 font-medium mt-0.5">
-                      {isOwner ? 'Khách thuê' : 'Chủ nhà'}
+                      {isOwner ? (
+                        partnerProfile === null ? (
+                          'Khách thuê'
+                        ) : partnerProfile?.role === 'ROLE_OWNER' ? (
+                          <span className="text-warning-600 font-semibold bg-warning-50 px-1.5 py-0.5 rounded text-[9px] border border-warning-200">
+                            Chủ nhà (Khảo sát)
+                          </span>
+                        ) : rentingRoomsInfo.length > 0 ? (
+                          <span className="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded text-[9px] border border-emerald-200 font-semibold">
+                            Đang thuê: {rentingRoomsInfo.map(r => `Phòng ${r}`).join(', ')}
+                          </span>
+                        ) : (
+                          <span className="text-surface-500 bg-surface-100 px-1.5 py-0.5 rounded text-[9px] border border-surface-200 font-semibold">
+                            Người lạ
+                          </span>
+                        )
+                      ) : (
+                        'Chủ nhà'
+                      )}
                     </span>
                   )}
                 </div>
@@ -742,7 +827,7 @@ export default function ChatPage() {
                   <div className="text-xs font-bold text-primary-600 bg-primary-50 px-2.5 py-1 rounded-lg">
                     {formatCurrency(convoRoom.basePrice)}/tháng
                   </div>
-                  {isOwner && (
+                  {isOwner && partnerProfile?.role !== 'ROLE_OWNER' && (
                     <button
                       onClick={handleGoToCreateContract}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
@@ -807,7 +892,7 @@ export default function ChatPage() {
                                 return (
                                   <PostContextBubble
                                     postId={postId}
-                                    isOwner={isOwner}
+                                    isOwner={isOwner && partnerProfile?.role !== 'ROLE_OWNER'}
                                     partnerId={partner?.userId}
                                     text={text}
                                     isMe={isMe}
