@@ -574,12 +574,6 @@ export default function ContractsPage() {
                   ))}
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-surface-100 flex items-start gap-2.5 text-xs text-warning-600 bg-warning-50/50 p-4 rounded-2xl border-dashed border-warning-200">
-                  <ShieldAlert size={18} className="shrink-0 mt-0.5" />
-                  <p className="leading-relaxed">
-                    <strong>Lưu ý pháp lý:</strong> Ký số hợp đồng qua mã xác thực OTP trên TroSmart có giá trị cam kết thỏa thuận thuê nhà hợp pháp giữa Chủ nhà và Người thuê theo đúng pháp luật hiện hành.
-                  </p>
-                </div>
               </div>
 
               {/* Danh sách hợp đồng đang hoạt động */}

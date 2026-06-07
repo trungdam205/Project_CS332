@@ -30,7 +30,8 @@ const postCache = {}
 const roomCache = {}
 const billCache = {}
 
-function PostContextBubble({ postId, isOwner, partnerId, text, isMe }) {
+function PostContextBubble({ postId, partnerId, text, isMe }) {
+  const { user, isOwner } = useAuth()
   const cachedPost = postCache[postId]
   const cachedRoom = cachedPost?.roomId ? roomCache[cachedPost.roomId] : null
 
@@ -124,7 +125,7 @@ function PostContextBubble({ postId, isOwner, partnerId, text, isMe }) {
             <span className="text-[10px] font-bold text-primary-600">
               {formatCurrency(room.basePrice)}
             </span>
-            {isOwner && (
+            {isOwner && room?.ownerId === user?.userId && (
               <button
                 type="button"
                 onClick={handleCreateContract}
@@ -319,6 +320,10 @@ export default function ChatPage() {
   const pendingConvoIdRef = useRef(null)
   const pendingAutoSendPostIdRef = useRef(null)
 
+  const chatContainerRef = useRef(null)
+  const lastScrollHeightRef = useRef(0)
+  const lastMessageCountRef = useRef(0)
+
   const [messagesLimit, setMessagesLimit] = useState(50)
   const [totalMessages, setTotalMessages] = useState(0)
   const lastMessageIdRef = useRef(null)
@@ -382,24 +387,65 @@ export default function ChatPage() {
     return () => clearInterval(msgInterval)
   }, [selectedConvo, messagesLimit])
 
-  // Auto scroll to bottom when messages update
+  const scrollToBottom = (behavior = 'smooth') => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior
+      })
+    }
+  }
+
+  // Track and manage scroll position on message updates
   useEffect(() => {
+    const container = chatContainerRef.current
+    if (!container) return
+
     if (messages.length === 0) {
       lastMessageIdRef.current = null
+      lastMessageCountRef.current = 0
+      lastScrollHeightRef.current = 0
       return
     }
+
     const lastMsg = messages[messages.length - 1]
     const lastId = lastMsg.messageId
-    
-    if (lastMessageIdRef.current === null || lastMessageIdRef.current !== lastId) {
-      scrollToBottom()
-    }
-    lastMessageIdRef.current = lastId
-  }, [messages])
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
+    // Check if it's the initial load of a conversation
+    const isInitialLoad = lastMessageIdRef.current === null
+    
+    // Check if a new message was added at the bottom
+    const isNewMessage = lastMessageIdRef.current !== null && lastMessageIdRef.current !== lastId
+
+    // Check if we loaded older messages (messages prepended)
+    const isOlderMessagesLoaded = lastMessageIdRef.current !== null && 
+                                  lastMessageIdRef.current === lastId && 
+                                  messages.length > (lastMessageCountRef.current || 0)
+
+    if (isInitialLoad) {
+      // Instant scroll to bottom on first load
+      container.scrollTop = container.scrollHeight
+    } else if (isNewMessage) {
+      // Scroll to bottom if new message is from current user OR if user was already near the bottom
+      const isFromMe = lastMsg.senderId === user?.userId
+      const isNearBottom = container.scrollHeight - container.clientHeight - container.scrollTop < 150
+      if (isFromMe || isNearBottom) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: 'smooth'
+        })
+      }
+    } else if (isOlderMessagesLoaded) {
+      // Anchoring: keep scroll position relative to the bottom
+      const heightDifference = container.scrollHeight - lastScrollHeightRef.current
+      container.scrollTop = container.scrollTop + heightDifference
+    }
+
+    // Keep track of current state for next update
+    lastMessageIdRef.current = lastId
+    lastMessageCountRef.current = messages.length
+    lastScrollHeightRef.current = container.scrollHeight
+  }, [messages, user])
 
   // Fetch post & room details for active conversation context
   useEffect(() => {
@@ -830,7 +876,7 @@ export default function ChatPage() {
                   <div className="text-xs font-bold text-primary-600 bg-primary-50 px-2.5 py-1 rounded-lg">
                     {formatCurrency(convoRoom.basePrice)}/tháng
                   </div>
-                  {isOwner && partnerProfile?.role !== 'ROLE_OWNER' && (
+                  {isOwner && convoRoom?.ownerId === user?.userId && (
                     <button
                       onClick={handleGoToCreateContract}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
@@ -845,7 +891,11 @@ export default function ChatPage() {
             )}
 
             {/* Messages box */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-surface-50/30">
+            <div
+              ref={chatContainerRef}
+              style={{ overflowAnchor: 'auto' }}
+              className="flex-1 overflow-y-auto p-6 space-y-4 bg-surface-50/30"
+            >
               {loadingMessages && messages.length === 0 ? (
                 <LoadingSpinner size="md" text="Đang tải tin nhắn..." />
               ) : (
@@ -895,7 +945,6 @@ export default function ChatPage() {
                                 return (
                                   <PostContextBubble
                                     postId={postId}
-                                    isOwner={isOwner && partnerProfile?.role !== 'ROLE_OWNER'}
                                     partnerId={partner?.userId}
                                     text={text}
                                     isMe={isMe}

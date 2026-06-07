@@ -23,6 +23,7 @@ public class RoomResponse {
     private RoomStatus status;
     private Integer bedrooms;
     private LocalDateTime createdAt;
+    private Long ownerId;
 
     // Danh sách tiện ích đã được map sang DTO
     private List<RoomAmenityResponse> amenities;
@@ -42,6 +43,7 @@ public class RoomResponse {
         if (room.getProperty() != null) {
             res.setPropertyId(room.getProperty().getPropertyId());
             res.setPropertyName(room.getProperty().getName());
+            res.setOwnerId(room.getProperty().getOwnerId());
 
             // 🔥 LOGIC OVERRIDE 1: Tiền phòng (Base Price)
             if (room.getBasePrice() != null) {
@@ -204,5 +206,13 @@ public class RoomResponse {
 
     public void setBedrooms(Integer bedrooms) {
         this.bedrooms = bedrooms;
+    }
+
+    public Long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
     }
 }
