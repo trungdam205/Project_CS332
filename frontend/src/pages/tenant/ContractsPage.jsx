@@ -354,14 +354,14 @@ export default function ContractsPage() {
             <div className="space-y-6 text-sm text-surface-800 leading-relaxed font-serif">
               {/* Introduction */}
               <p className="text-xs sm:text-sm">
-                Hôm nay, ngày {contractDate.getDate()} tháng {contractDate.getMonth() + 1} năm {contractDate.getFullYear()}, chúng tôi gồm các bên dưới đây đã thực hiện thỏa thuận hợp đồng thuê phòng trọ điện tử tại hệ thống TroSmart:
+                Hôm nay, ngày {contractDate.getDate()} tháng {contractDate.getMonth() + 1} năm {contractDate.getFullYear()}, chúng tôi gồm các bên dưới đây đã thực hiện thỏa thuận hợp đồng thuê phòng trọ điện tử tại hệ thống:
               </p>
 
               {/* Side A: Landlord */}
               <div>
                 <h4 className="font-bold uppercase text-surface-950 border-b border-surface-150 pb-1 mb-2">Bên Cho Thuê (Bên A - Chủ Nhà)</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
-                  <p><span className="text-surface-500">Đại diện quản lý:</span> <strong>Chủ nhà khu trọ {contractProperty?.name || 'TroSmart'}</strong></p>
+                  <p><span className="text-surface-500">Đại diện quản lý:</span> <strong>Chủ nhà khu trọ {contractProperty?.name || 'RENT+'}</strong></p>
                   <p><span className="text-surface-500">Địa chỉ khu nhà:</span> <strong>{contractProperty ? `${contractProperty.street}, Phường ${contractProperty.ward}, Quận ${contractProperty.district}, ${contractProperty.city}` : 'Chưa cập nhật'}</strong></p>
                 </div>
               </div>
@@ -406,7 +406,7 @@ export default function ContractsPage() {
                 <div>
                   <h4 className="font-bold text-surface-950">ĐIỀU 4: PHÁT LỰC KÝ KẾT</h4>
                   <p className="text-xs mt-1">
-                    Bên A đồng ý bàn giao tài sản và Bên B có trách nhiệm bảo quản. Hai bên đồng ý thực hiện ký hợp đồng thông qua xác thực điện tử OTP trên hệ thống TroSmart.
+                    Bên A đồng ý bàn giao tài sản và Bên B có trách nhiệm bảo quản. Hai bên đồng ý thực hiện ký hợp đồng thông qua xác thực điện tử OTP trên hệ thống.
                   </p>
                 </div>
               </div>
@@ -417,7 +417,7 @@ export default function ContractsPage() {
                   <span className="font-semibold text-xs text-surface-500 uppercase block">ĐẠI DIỆN BÊN A (CHỦ NHÀ)</span>
                   <p className="text-xs italic text-surface-400">Đã phê duyệt bản nháp</p>
                   <div className="h-10" />
-                  <p className="font-bold text-xs text-surface-700">{contractProperty?.name || 'TroSmart Owner'}</p>
+                  <p className="font-bold text-xs text-surface-700">{contractProperty?.name || 'RENT+ Owner'}</p>
                 </div>
                 <div className="space-y-1">
                   <span className="font-semibold text-xs text-surface-500 uppercase block">ĐẠI DIỆN BÊN B (KHÁCH THUÊ)</span>

@@ -119,6 +119,24 @@ public class RoomServiceImpl implements RoomService {
             throw new RuntimeException("Tên phòng đã tồn tại");
         }
 
+        if (request.getAreaSqm() == null || request.getAreaSqm().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Diện tích phải lớn hơn 0");
+        }
+        if (request.getMaxCapacity() == null || request.getMaxCapacity() <= 0) {
+            throw new RuntimeException("Sức chứa phải lớn hơn 0");
+        }
+        if (request.getBasePrice() == null || request.getBasePrice().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá phòng phải lớn hơn 0");
+        }
+        if (request.getElecKind() != ElecKind.elec_normal && request.getElecKind() != ElecKind.residental) {
+            if (request.getElecPriceKwh() == null || request.getElecPriceKwh().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                throw new RuntimeException("Giá điện kinh doanh phải lớn hơn 0");
+            }
+        }
+        if (request.getWaterPriceM3() == null || request.getWaterPriceM3().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá nước phải lớn hơn 0");
+        }
+
         Room room = new Room();
         room.setProperty(property);
         room.setRoomNumber(request.getRoomNumber());
@@ -187,6 +205,24 @@ public class RoomServiceImpl implements RoomService {
                         && !r.getRoomId().equals(roomId));
         if (roomExists) {
             throw new RuntimeException("Tên phòng đã tồn tại");
+        }
+
+        if (request.getAreaSqm() == null || request.getAreaSqm().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Diện tích phải lớn hơn 0");
+        }
+        if (request.getMaxCapacity() == null || request.getMaxCapacity() <= 0) {
+            throw new RuntimeException("Sức chứa phải lớn hơn 0");
+        }
+        if (request.getBasePrice() == null || request.getBasePrice().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá phòng phải lớn hơn 0");
+        }
+        if (request.getElecKind() != ElecKind.elec_normal && request.getElecKind() != ElecKind.residental) {
+            if (request.getElecPriceKwh() == null || request.getElecPriceKwh().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                throw new RuntimeException("Giá điện kinh doanh phải lớn hơn 0");
+            }
+        }
+        if (request.getWaterPriceM3() == null || request.getWaterPriceM3().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá nước phải lớn hơn 0");
         }
 
         room.setRoomNumber(request.getRoomNumber());

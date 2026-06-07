@@ -191,7 +191,7 @@ export default function ContractsPage() {
 
     const selectedRoom = rooms.find((r) => r.roomId === Number(form.roomId))
     if (selectedRoom && selectedRoom.status?.toLowerCase() === 'unavailable') {
-      setError('Phòng này đã được cho thuê và ở trạng thái không khả dụng (unavailable). Không thể tạo hợp đồng mới!')
+      setError('Phòng này đã được cho thuê và ở trạng thái không khả dụng. Không thể tạo hợp đồng mới!')
       return
     }
 
@@ -259,11 +259,11 @@ export default function ContractsPage() {
               <ShieldCheck size={48} className="stroke-2" />
             </div>
             <h2 className="text-xl font-bold text-surface-950">Tạo hợp đồng thành công!</h2>
-            <p className="text-sm text-surface-500 mt-1">Hợp đồng đã được lưu dưới dạng chờ ký (PENDING).</p>
+            <p className="text-sm text-surface-500 mt-1">Hợp đồng đã được lưu dưới dạng chờ ký.</p>
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs font-medium text-surface-400">Trạng thái hiện tại:</span>
               <span className="text-xs font-semibold px-2.5 py-0.5 bg-warning-50 text-warning-700 rounded-full uppercase border border-warning-200 animate-pulse">
-                Chờ ký (Pending)
+                Chờ ký
               </span>
             </div>
           </div>
@@ -280,7 +280,19 @@ export default function ContractsPage() {
               </div>
               <div>
                 <span className="text-surface-400">Trạng thái</span>
-                <p className="font-semibold text-warning-600 mt-0.5 uppercase">{createdContract.status}</p>
+                <p className={`font-semibold mt-0.5 uppercase ${
+                  createdContract.status?.toLowerCase() === 'active' 
+                    ? 'text-emerald-600' 
+                    : createdContract.status?.toLowerCase() === 'pending'
+                    ? 'text-warning-600'
+                    : 'text-surface-600'
+                }`}>
+                  {createdContract.status?.toLowerCase() === 'pending' ? 'Chờ ký' : 
+                   createdContract.status?.toLowerCase() === 'active' ? 'Đã ký' : 
+                   createdContract.status?.toLowerCase() === 'terminated' ? 'Đã kết thúc' : 
+                   createdContract.status?.toLowerCase() === 'expired' ? 'Hết hạn' : 
+                   createdContract.status}
+                </p>
               </div>
               <div>
                 <span className="text-surface-400">ID Người thuê</span>

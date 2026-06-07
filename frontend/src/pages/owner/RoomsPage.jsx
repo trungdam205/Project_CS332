@@ -520,6 +520,7 @@ export default function RoomsPage() {
               <input
                 type="number"
                 step="0.1"
+                min="0.1"
                 value={form.areaSqm}
                 onChange={(e) => handleChange('areaSqm', e.target.value)}
                 placeholder="VD: 25"
@@ -534,6 +535,7 @@ export default function RoomsPage() {
               <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người) *</label>
               <input
                 type="number"
+                min="1"
                 value={form.maxCapacity}
                 onChange={(e) => handleChange('maxCapacity', e.target.value)}
                 placeholder="VD: 2"
@@ -560,6 +562,7 @@ export default function RoomsPage() {
               <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ) *</label>
               <input
                 type="number"
+                min="1"
                 value={form.basePrice}
                 onChange={(e) => handleChange('basePrice', e.target.value)}
                 placeholder="VD: 3500000"
@@ -597,6 +600,7 @@ export default function RoomsPage() {
               <input
                 type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
                 step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                min={form.elecKind === 'elec_normal' ? undefined : '1'}
                 value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
                 onChange={(e) => {
                   if (form.elecKind !== 'elec_normal') {
@@ -614,6 +618,7 @@ export default function RoomsPage() {
               <input
                 type="number"
                 step="1000"
+                min="1"
                 value={form.waterPriceM3}
                 onChange={(e) => handleChange('waterPriceM3', e.target.value)}
                 placeholder="VD: 15000"

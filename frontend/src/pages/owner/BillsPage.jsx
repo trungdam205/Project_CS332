@@ -545,7 +545,6 @@ export default function BillsPage() {
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Dịch vụ & Tiện ích bổ sung</p>
-                      <p className="text-xs text-surface-400">Phí mạng Internet, dọn dẹp, xe cộ...</p>
                     </div>
                   </div>
                   <span className="font-semibold text-surface-900">{formatCurrency(generatedBill.amenityBill)}</span>

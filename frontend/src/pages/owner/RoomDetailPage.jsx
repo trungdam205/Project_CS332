@@ -232,7 +232,31 @@ export default function RoomDetailPage() {
 
   const handleEditSubmit = async (e) => {
     e.preventDefault()
-    if (!form.roomNumber.trim()) return
+    if (!form.roomNumber.trim()) {
+      alert('Vui lòng nhập số phòng!')
+      return
+    }
+
+    if (!form.areaSqm || parseFloat(form.areaSqm) <= 0) {
+      alert('Vui lòng nhập diện tích hợp lệ (> 0)!')
+      return
+    }
+    if (!form.maxCapacity || parseInt(form.maxCapacity) <= 0) {
+      alert('Vui lòng nhập sức chứa hợp lệ (> 0)!')
+      return
+    }
+    if (!form.basePrice || parseFloat(form.basePrice) <= 0) {
+      alert('Vui lòng nhập giá phòng hợp lệ (> 0)!')
+      return
+    }
+    if (form.elecKind === 'elec_service' && (!form.elecPriceKwh || parseFloat(form.elecPriceKwh) <= 0)) {
+      alert('Vui lòng nhập giá điện hợp lệ (> 0) cho điện kinh doanh!')
+      return
+    }
+    if (!form.waterPriceM3 || parseFloat(form.waterPriceM3) <= 0) {
+      alert('Vui lòng nhập giá nước hợp lệ (> 0)!')
+      return
+    }
 
     try {
       setSaving(true)
@@ -240,12 +264,12 @@ export default function RoomDetailPage() {
 
       const payload = {
         roomNumber: form.roomNumber,
-        areaSqm: parseFloat(form.areaSqm) || 0,
-        maxCapacity: parseInt(form.maxCapacity) || 1,
+        areaSqm: parseFloat(form.areaSqm),
+        maxCapacity: parseInt(form.maxCapacity),
         bedrooms: isStudioOrMini ? 1 : parseInt(form.bedrooms) || 1,
-        basePrice: parseFloat(form.basePrice) || 0,
-        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : (parseFloat(form.elecPriceKwh) || 0),
-        waterPriceM3: parseFloat(form.waterPriceM3) || 0,
+        basePrice: parseFloat(form.basePrice),
+        elecPriceKwh: form.elecKind === 'elec_normal' ? 0 : parseFloat(form.elecPriceKwh),
+        waterPriceM3: parseFloat(form.waterPriceM3),
         elecKind: form.elecKind,
       }
 
@@ -710,13 +734,15 @@ export default function RoomDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Diện tích (m²)</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Diện tích (m²) *</label>
                 <input
                   type="number"
                   step="0.1"
+                  min="0.1"
                   value={form.areaSqm}
                   onChange={(e) => handleFormChange('areaSqm', e.target.value)}
                   placeholder="VD: 25"
+                  required
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                 />
               </div>
@@ -724,12 +750,14 @@ export default function RoomDetailPage() {
 
             <div className="grid grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người)</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Sức chứa (người) *</label>
                 <input
                   type="number"
+                  min="1"
                   value={form.maxCapacity}
                   onChange={(e) => handleFormChange('maxCapacity', e.target.value)}
                   placeholder="VD: 2"
+                  required
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                 />
               </div>
@@ -749,12 +777,14 @@ export default function RoomDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ)</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Giá phòng (VNĐ) *</label>
                 <input
                   type="number"
+                  min="1"
                   value={form.basePrice}
                   onChange={(e) => handleFormChange('basePrice', e.target.value)}
                   placeholder="VD: 3500000"
+                  required
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                 />
               </div>
@@ -782,10 +812,13 @@ export default function RoomDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Giá điện (₫/kWh)</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">
+                  Giá điện (₫/kWh) {form.elecKind !== 'elec_normal' && '*'}
+                </label>
                 <input
                   type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
                   step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                  min={form.elecKind === 'elec_normal' ? undefined : '1'}
                   value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
                   onChange={(e) => {
                     if (form.elecKind !== 'elec_normal') {
@@ -793,18 +826,21 @@ export default function RoomDetailPage() {
                     }
                   }}
                   disabled={form.elecKind === 'elec_normal'}
+                  required={form.elecKind !== 'elec_normal'}
                   placeholder={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : 'VD: 3500'}
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed bg-white"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³)</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Giá nước (₫/m³) *</label>
                 <input
                   type="number"
                   step="1000"
+                  min="1"
                   value={form.waterPriceM3}
                   onChange={(e) => handleFormChange('waterPriceM3', e.target.value)}
                   placeholder="VD: 15000"
+                  required
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                 />
               </div>
