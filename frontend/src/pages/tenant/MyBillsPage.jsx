@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   Receipt,
   CreditCard,
@@ -29,6 +30,7 @@ import { formatDate } from '../../utils/formatDate'
 
 export default function MyBillsPage() {
   const { user } = useAuth()
+  const location = useLocation()
   const [bills, setBills] = useState([])
   const [myRooms, setMyRooms] = useState([])
   const [selectedRoomId, setSelectedRoomId] = useState('all')
@@ -62,6 +64,31 @@ export default function MyBillsPage() {
       setOwnerProfile(null)
     }
   }, [paymentBill])
+
+  useEffect(() => {
+    if (bills.length > 0 && location.state?.highlightBillId) {
+      const billId = Number(location.state.highlightBillId)
+      const targetBill = bills.find(b => b.billId === billId)
+      if (targetBill) {
+        // Pre-select the room corresponding to the target bill if it is not 'all'
+        if (targetBill.roomId) {
+          setSelectedRoomId(targetBill.roomId)
+        }
+        
+        // Open the details or payment modal directly
+        if (targetBill.status === 'unpaid' || targetBill.status === 'overdue') {
+          // Open payment modal
+          setPaymentBill(targetBill)
+        } else {
+          // Open detail receipt view
+          setSelectedBill(targetBill)
+        }
+        
+        // Clear location state to prevent repeating on refresh
+        window.history.replaceState({}, document.title)
+      }
+    }
+  }, [bills, location.state])
 
   const fetchTenantBills = async () => {
     try {

@@ -118,7 +118,7 @@ export default function Navbar({ onMenuClick }) {
         navigate('/chat', { state: { conversationId: notif.refId } })
         break
       case 'bill_due':
-        navigate('/tenant/bills')
+        navigate('/tenant/bills', { state: { highlightBillId: notif.refId } })
         break
       case 'payment_received':
         navigate('/owner/bills')
