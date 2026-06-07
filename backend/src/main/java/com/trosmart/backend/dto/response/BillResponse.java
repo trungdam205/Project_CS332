@@ -43,4 +43,7 @@ public class BillResponse {
     // Party IDs
     private Long ownerId;
     private Long tenantId;
+
+    // Tiền cọc (chỉ xuất hiện trên hóa đơn tháng đầu)
+    private BigDecimal depositAmount;
 }

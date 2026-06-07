@@ -214,7 +214,7 @@ export default function ProfilePage() {
                 {profile?.role === 'owner' ? 'Chủ nhà (Owner)' : 'Người thuê (Tenant)'}
               </span>
               <span className="text-[11px] text-surface-500 font-medium px-2 py-0.5 bg-surface-100 rounded-md border border-surface-200">
-                ID tài khoản: {profile?.userId ? (isOwner ? 'L' : 'T') + profile.userId : ''}
+                ID tài khoản: {profile?.userId}
               </span>
             </div>
           </div>

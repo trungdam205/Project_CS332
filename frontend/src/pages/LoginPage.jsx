@@ -117,7 +117,7 @@ export default function LoginPage() {
               Quản lý thông minh, Tìm phòng dễ dàng.
             </h1>
             <p className="text-base text-white/80 font-medium leading-relaxed max-w-md">
-              Giải pháp toàn diện hỗ trợ kết nối chủ nhà trọ và khách thuê phòng. Tự động hóa hóa đơn, số điện nước và quản lý hợp đồng điện tử nhanh chóng.
+              Giải pháp toàn diện hỗ trợ kết nối chủ nhà trọ và khách thuê phòng. Quản lý hóa đơn, số điện nước và hợp đồng điện tử nhanh chóng.
             </p>
           </div>
         </div>

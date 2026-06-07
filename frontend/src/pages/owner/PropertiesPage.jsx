@@ -4,6 +4,7 @@ import { Building2, Plus, Pencil, Trash2, MapPin, Home } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
+import { amenityApi } from '../../api/amenityApi'
 import Modal from '../../components/ui/Modal'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -14,6 +15,24 @@ const PROPERTY_TYPES = [
   { value: 'mini_apartment', label: 'Chung cư mini' },
   { value: 'house', label: 'Nhà nguyên căn' },
 ]
+
+const getAmenityEmoji = (iconName) => {
+  const emojis = {
+    ac_unit: '❄️',
+    hot_tub: '🚿',
+    kitchen: '🧊',
+    local_laundry_service: '🧺',
+    wifi: '📶',
+    two_wheeler: '🛵',
+    directions_car: '🚗',
+    balcony: '🌅',
+    security: '🛡️',
+    videocam: '📹',
+    elevator: '🛗',
+    stairs: '🪜'
+  }
+  return emojis[iconName] || '🏠'
+}
 
 const PROPERTY_TYPE_LABELS = {
   studio: 'Studio',
@@ -29,7 +48,16 @@ const emptyForm = {
   district: '',
   city: '',
   type: 'studio',
+  basePrice: '',
+  elecKind: 'elec_normal',
+  elecPriceKwh: '',
+  waterPriceM3: '',
 }
+
+const ELEC_KINDS = [
+  { value: 'elec_normal', label: 'Điện sinh hoạt' },
+  { value: 'elec_service', label: 'Điện kinh doanh' },
+]
 
 export default function PropertiesPage() {
   const { user } = useAuth()
@@ -47,6 +75,7 @@ export default function PropertiesPage() {
 
   // Delete confirm
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [selectedIds, setSelectedIds] = useState([])
 
   // Vietnam Administrative Division States
   const [provinces, setProvinces] = useState([])
@@ -59,10 +88,27 @@ export default function PropertiesPage() {
   const [loadingDistricts, setLoadingDistricts] = useState(false)
   const [loadingWards, setLoadingWards] = useState(false)
 
+  // Amenities state
+  const [allAmenities, setAllAmenities] = useState([])
+  const [selectedAmenities, setSelectedAmenities] = useState([]) // Array of { amenityId, monthlyFee }
+  const [currentAmenityId, setCurrentAmenityId] = useState('')
+  const [currentAmenityFee, setCurrentAmenityFee] = useState('')
+
   useEffect(() => {
     fetchProperties()
     loadProvinces()
+    fetchAllAmenities()
   }, [])
+
+  const fetchAllAmenities = async () => {
+    try {
+      const res = await amenityApi.getAll()
+      const rawData = res.data?.data !== undefined ? res.data.data : res.data
+      setAllAmenities(Array.isArray(rawData) ? rawData : [])
+    } catch (err) {
+      console.error('Không thể tải danh sách tiện ích:', err)
+    }
+  }
 
   const loadProvinces = async () => {
     try {
@@ -191,6 +237,10 @@ export default function PropertiesPage() {
       district: property.district || '',
       city: property.city || '',
       type: property.type || 'studio',
+      basePrice: property.basePrice || '',
+      elecKind: property.elecKind || 'elec_normal',
+      elecPriceKwh: property.elecPriceKwh || '',
+      waterPriceM3: property.waterPriceM3 || '',
     })
     setShowModal(true)
 
@@ -247,6 +297,22 @@ export default function PropertiesPage() {
     }
   }
 
+  const handleAddAmenity = () => {
+    if (!currentAmenityId) return
+    const id = parseInt(currentAmenityId)
+    if (selectedAmenities.some(a => a.amenityId === id)) {
+      alert('Tiện ích này đã được chọn!')
+      return
+    }
+    setSelectedAmenities([...selectedAmenities, { amenityId: id, monthlyFee: parseFloat(currentAmenityFee) || 0 }])
+    setCurrentAmenityId('')
+    setCurrentAmenityFee('')
+  }
+
+  const handleRemoveAmenity = (id) => {
+    setSelectedAmenities(selectedAmenities.filter(a => a.amenityId !== id))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!form.name.trim() || !form.street.trim() || !form.city.trim() || !form.district.trim() || !form.ward.trim()) {
@@ -263,8 +329,15 @@ export default function PropertiesPage() {
 
       if (editingId) {
         await propertyApi.update(editingId, payload)
+        if (selectedAmenities.length > 0) {
+          await roomApi.addAmenitiesToProperty(editingId, selectedAmenities).catch(err => console.error("Could not add amenities:", err))
+        }
       } else {
-        await propertyApi.create(payload)
+        const res = await propertyApi.create(payload)
+        const newPropertyId = res.data?.data?.propertyId || res.data?.propertyId
+        if (newPropertyId && selectedAmenities.length > 0) {
+          await roomApi.addAmenitiesToProperty(newPropertyId, selectedAmenities).catch(err => console.error("Could not add amenities:", err))
+        }
       }
 
       setShowModal(false)
@@ -282,11 +355,31 @@ export default function PropertiesPage() {
     try {
       await propertyApi.delete(deleteTarget)
       fetchProperties()
+      setSelectedIds(prev => prev.filter(id => id !== deleteTarget))
     } catch (err) {
       console.error(err)
       alert(err.response?.data?.message || 'Không thể xóa khu trọ.')
     }
     setDeleteTarget(null)
+  }
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Bạn có chắc muốn xóa ${selectedIds.length} khu trọ đã chọn không?`)) return
+    try {
+      setLoading(true)
+      await Promise.all(selectedIds.map(id => propertyApi.delete(id)))
+      setSelectedIds([])
+      fetchProperties()
+    } catch (err) {
+      console.error(err)
+      alert('Có lỗi khi xóa hàng loạt khu trọ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
   }
 
   const handleChange = (field, value) => {
@@ -298,7 +391,8 @@ export default function PropertiesPage() {
   }
 
   return (
-    <div className="animate-fade-in space-y-6 p-6">
+    <>
+      <div className="animate-fade-in space-y-6 p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -401,6 +495,15 @@ export default function PropertiesPage() {
                   >
                     <Trash2 size={16} />
                   </button>
+                  <div className="w-px h-4 bg-surface-200 mx-1"></div>
+                  <div className="p-2 flex items-center justify-center cursor-pointer" onClick={e => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(property.propertyId)}
+                      onChange={() => toggleSelect(property.propertyId)}
+                      className="w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -458,7 +561,6 @@ export default function PropertiesPage() {
                     value={selectedProvinceCode}
                     onChange={(e) => handleProvinceChange(e.target.value)}
                     required
-                    disabled={!!editingId}
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
                     <option value="">-- Chọn Thành phố --</option>
@@ -475,7 +577,6 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('city', e.target.value)}
                     placeholder="VD: TP. Hồ Chí Minh"
                     required
-                    disabled={!!editingId}
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
@@ -490,7 +591,7 @@ export default function PropertiesPage() {
                   <select
                     value={selectedDistrictCode}
                     onChange={(e) => handleDistrictChange(e.target.value)}
-                    disabled={!!editingId || !selectedProvinceCode || loadingDistricts}
+                    disabled={!selectedProvinceCode || loadingDistricts}
                     required
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
@@ -510,7 +611,6 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('district', e.target.value)}
                     placeholder="VD: Quận 5"
                     required
-                    disabled={!!editingId}
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
@@ -525,7 +625,7 @@ export default function PropertiesPage() {
                   <select
                     value={selectedWardCode}
                     onChange={(e) => handleWardChange(e.target.value)}
-                    disabled={!!editingId || !selectedDistrictCode || loadingWards}
+                    disabled={!selectedDistrictCode || loadingWards}
                     required
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   >
@@ -545,7 +645,6 @@ export default function PropertiesPage() {
                     onChange={(e) => handleChange('ward', e.target.value)}
                     placeholder="VD: Phường 1"
                     required
-                    disabled={!!editingId}
                     className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                   />
                 )}
@@ -562,11 +661,143 @@ export default function PropertiesPage() {
                   onChange={(e) => handleChange('street', e.target.value)}
                   placeholder="VD: 123 Nguyễn Văn Cừ"
                   required
-                  disabled={!!editingId}
                   className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:opacity-60 disabled:bg-surface-50 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
+          </div>
+
+          <div className="border-t border-surface-100 pt-4">
+            <h4 className="text-xs font-semibold text-surface-450 uppercase tracking-wider mb-3">Thông tin giá cả cơ bản</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Giá phòng mặc định (VNĐ)</label>
+                <input
+                  type="number"
+                  value={form.basePrice}
+                  onChange={(e) => handleChange('basePrice', e.target.value)}
+                  placeholder="VD: 3500000"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Giá nước mặc định (₫/m³)</label>
+                <input
+                  type="number"
+                  step="1000"
+                  value={form.waterPriceM3}
+                  onChange={(e) => handleChange('waterPriceM3', e.target.value)}
+                  placeholder="VD: 15000"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5">Loại điện</label>
+                <select
+                  value={form.elecKind}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    handleChange('elecKind', val)
+                    if (val === 'elec_normal') {
+                      handleChange('elecPriceKwh', '')
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow bg-white"
+                >
+                  {ELEC_KINDS.map((e) => (
+                    <option key={e.value} value={e.value}>
+                      {e.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1">Giá điện (₫/kWh)</label>
+                <input
+                  type={form.elecKind === 'elec_normal' ? 'text' : 'number'}
+                  step={form.elecKind === 'elec_normal' ? undefined : '100'}
+                  value={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : form.elecPriceKwh}
+                  onChange={(e) => {
+                    if (form.elecKind !== 'elec_normal') {
+                      handleChange('elecPriceKwh', e.target.value)
+                    }
+                  }}
+                  disabled={form.elecKind === 'elec_normal'}
+                  placeholder={form.elecKind === 'elec_normal' ? 'Giá sinh hoạt' : 'VD: 3500'}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-shadow disabled:bg-surface-50 disabled:text-surface-400 disabled:cursor-not-allowed"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-surface-100 pt-4">
+            <h4 className="text-xs font-semibold text-surface-450 uppercase tracking-wider mb-3">Tiện ích chung cho khu trọ</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div className="md:col-span-1">
+                <select
+                  value={currentAmenityId}
+                  onChange={(e) => setCurrentAmenityId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+                >
+                  <option value="">-- Chọn tiện ích --</option>
+                  {allAmenities.map((a) => (
+                    <option key={a.amenityId} value={a.amenityId}>
+                      {getAmenityEmoji(a.icon)} {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="md:col-span-1">
+                <input
+                  type="number"
+                  step="1000"
+                  value={currentAmenityFee}
+                  onChange={(e) => setCurrentAmenityFee(e.target.value)}
+                  placeholder="Phí hàng tháng (VD: 50000)"
+                  className="w-full px-3.5 py-2.5 border border-surface-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                />
+              </div>
+              <div className="md:col-span-1">
+                <button
+                  type="button"
+                  onClick={handleAddAmenity}
+                  disabled={!currentAmenityId}
+                  className="w-full px-4 py-2.5 bg-emerald-100 text-emerald-700 font-medium rounded-xl hover:bg-emerald-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Thêm tiện ích
+                </button>
+              </div>
+            </div>
+            
+            {selectedAmenities.length > 0 && (
+              <div className="bg-surface-50 p-3 rounded-xl border border-surface-200 mt-2 space-y-2">
+                {selectedAmenities.map((item) => {
+                  const amenity = allAmenities.find(a => a.amenityId === item.amenityId)
+                  if (!amenity) return null
+                  return (
+                    <div key={item.amenityId} className="flex items-center justify-between bg-white px-3 py-2 rounded-lg shadow-sm text-sm border border-surface-100">
+                      <div className="flex items-center gap-2">
+                        <span>{getAmenityEmoji(amenity.icon)}</span>
+                        <span className="font-medium text-surface-800">{amenity.name}</span>
+                        <span className="text-surface-500">
+                          — {item.monthlyFee > 0 ? `${item.monthlyFee.toLocaleString('vi-VN')} đ/tháng` : 'Miễn phí'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAmenity(item.amenityId)}
+                        className="text-danger-500 hover:text-danger-700 p-1"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            <p className="text-xs text-surface-400 mt-2">
+              Lưu ý: Tiện ích sẽ được áp dụng cho toàn bộ các phòng hiện có trong khu trọ.
+            </p>
           </div>
 
           <div className="flex justify-end gap-3 pt-3 border-t border-surface-100">
@@ -594,10 +825,24 @@ export default function PropertiesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title="Xóa khu trọ"
-        message="Bạn có chắc muốn xóa khu trọ này? Thao tác này không thể hoàn tác."
+        message="Bạn có chắc chắn muốn xóa khu trọ này? Toàn bộ phòng và dữ liệu liên quan sẽ bị xóa. Hành động này không thể hoàn tác."
         confirmText="Xóa"
         danger
       />
-    </div>
+      </div>
+
+      {/* FLOATING BULK DELETE BUTTON */}
+      {selectedIds.length > 1 && (
+        <div className="fixed bottom-8 left-8 z-[99]">
+          <button
+            onClick={handleBulkDelete}
+            className="flex items-center gap-2 px-5 py-2.5 bg-danger-600 hover:bg-danger-700 text-white text-sm font-semibold rounded-full shadow-2xl hover:shadow-danger-500/30 transition-all border border-danger-500 animate-scale-in"
+          >
+            <Trash2 size={18} />
+            Xóa {selectedIds.length} mục đã chọn
+          </button>
+        </div>
+      )}
+    </>
   )
 }

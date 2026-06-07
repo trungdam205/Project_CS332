@@ -107,10 +107,11 @@ public class RoomServiceImpl implements RoomService {
             throw new RuntimeException("Không thể thêm phòng vào khu trọ đã bị xóa!");
         }
 
-        // Chặn tạo phòng trùng tên trong cùng một khu trọ
-        java.util.Optional<Room> duplicateRoomOpt = roomRepository.findByProperty_PropertyIdAndRoomNumberAndDeletedAtIsNull(
-                request.getPropertyId(), request.getRoomNumber());
-        if (duplicateRoomOpt.isPresent()) {
+        // Kiểm tra xem trong khu trọ này đã có phòng nào có cùng tên (chưa bị xóa) hay chưa
+        boolean roomExists = roomRepository.findAllByProperty_PropertyId(property.getPropertyId())
+                .stream()
+                .anyMatch(r -> r.getDeletedAt() == null && r.getRoomNumber().equalsIgnoreCase(request.getRoomNumber()));
+        if (roomExists) {
             throw new RuntimeException("Tên phòng đã tồn tại");
         }
 
@@ -174,13 +175,14 @@ public class RoomServiceImpl implements RoomService {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ với ID: " + roomId));
 
-        // Kiểm tra trùng tên phòng trong cùng một khu trọ
-        if (room.getProperty() != null) {
-            java.util.Optional<Room> duplicateRoomOpt = roomRepository.findByProperty_PropertyIdAndRoomNumberAndDeletedAtIsNull(
-                    room.getProperty().getPropertyId(), request.getRoomNumber());
-            if (duplicateRoomOpt.isPresent() && !duplicateRoomOpt.get().getRoomId().equals(roomId)) {
-                throw new RuntimeException("Tên phòng đã tồn tại");
-            }
+        // Kiểm tra trùng lặp tên phòng khi update
+        boolean roomExists = roomRepository.findAllByProperty_PropertyId(room.getProperty().getPropertyId())
+                .stream()
+                .anyMatch(r -> r.getDeletedAt() == null 
+                        && r.getRoomNumber().equalsIgnoreCase(request.getRoomNumber()) 
+                        && !r.getRoomId().equals(roomId));
+        if (roomExists) {
+            throw new RuntimeException("Tên phòng đã tồn tại");
         }
 
         room.setRoomNumber(request.getRoomNumber());
@@ -353,7 +355,7 @@ public class RoomServiceImpl implements RoomService {
                 .collect(Collectors.toList());
 
         if (rooms.isEmpty()) {
-            throw new RuntimeException("Khu trọ này chưa có phòng nào để thêm tiện ích!");
+            return 0; // Return 0 gracefully instead of throwing exception if no rooms exist yet
         }
 
         int count = 0;

@@ -17,7 +17,7 @@ export default function AppLayout() {
 
       {/* Main content area */}
       <main className={`${isAuthenticated ? 'lg:ml-64' : ''} pt-16 min-h-screen`}>
-        <div className="p-4 lg:p-6 max-w-7xl mx-auto animate-fade-in">
+        <div className="p-4 lg:p-6 max-w-7xl mx-auto">
           <Outlet />
         </div>
       </main>
