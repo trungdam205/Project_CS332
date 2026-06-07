@@ -211,7 +211,7 @@ export default function ProfilePage() {
             
             <div className="flex flex-col items-center gap-1.5 mt-3">
               <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-primary-50 text-primary-700 uppercase">
-                {profile?.role === 'owner' ? 'Chủ nhà (Owner)' : 'Người thuê (Tenant)'}
+                {profile?.role === 'owner' ? 'Chủ nhà' : 'Người thuê'}
               </span>
               <span className="text-[11px] text-surface-500 font-medium px-2 py-0.5 bg-surface-100 rounded-md border border-surface-200">
                 ID tài khoản: {profile?.userId}

@@ -11,6 +11,7 @@ import { propertyApi } from '../../api/propertyApi'
 import { chatApi } from '../../api/chatApi'
 import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
+import { useFavorites } from '../../context/FavoritesContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -30,6 +31,26 @@ export default function PostDetailPage() {
   const [chatLoading, setChatLoading] = useState(false)
   const [activeImage, setActiveImage] = useState(0)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
+  const { isFavorite, addFavorite, removeFavorite, maxFavorites } = useFavorites()
+  const [favToast, setFavToast] = useState(null)
+
+  const showFavToast = (type, msg) => {
+    setFavToast({ type, msg })
+    setTimeout(() => setFavToast(null), 2800)
+  }
+
+  const handleToggleFavorite = () => {
+    if (!post) return
+    if (!user) { setIsAuthModalOpen(true); return }
+    if (isFavorite(post.postId)) {
+      removeFavorite(post.postId)
+      showFavToast('remove', 'Đã xóa khỏi danh sách yêu thích')
+    } else {
+      const ok = addFavorite({ ...post, room })
+      if (ok) showFavToast('success', 'Đã thêm vào danh sách yêu thích ❤️')
+      else showFavToast('warn', `Giới hạn ${maxFavorites} phòng yêu thích đã đạt. Hãy xóa bớt để thêm mới.`)
+    }
+  }
 
   const [suggestions, setSuggestions] = useState([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
@@ -337,6 +358,19 @@ export default function PostDetailPage() {
 
   return (
     <div className="animate-fade-in max-w-5xl mx-auto">
+      {/* Favorites Toast */}
+      {favToast && (
+        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-lg text-sm font-semibold animate-fade-in ${
+          favToast.type === 'success' ? 'bg-emerald-600 text-white' :
+          favToast.type === 'warn' ? 'bg-rose-600 text-white' :
+          'bg-surface-700 text-white'
+        }`}>
+          {favToast.type === 'success' && <span>✅</span>}
+          {favToast.type === 'warn' && <span>⚠️</span>}
+          {favToast.type === 'remove' && <span>🗑️</span>}
+          {favToast.msg}
+        </div>
+      )}
       {/* Back button */}
       <button
         onClick={() => navigate(isOwner ? '/owner/market' : '/tenant')}
@@ -540,20 +574,32 @@ export default function PostDetailPage() {
                   Quản lý tin đăng
                 </button>
               ) : (
-                <button
-                  onClick={() => handleChat()}
-                  disabled={chatLoading}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:ring-4 focus:ring-primary-200 disabled:opacity-60 transition-all cursor-pointer shadow-sm"
-                >
-                  {chatLoading ? (
-                    <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <MessageCircle size={18} />
-                      {isOwner ? 'Liên hệ khảo sát' : 'Nhắn tin cho chủ nhà'}
-                    </>
-                  )}
-                </button>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => handleChat()}
+                    disabled={chatLoading}
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:ring-4 focus:ring-primary-200 disabled:opacity-60 transition-all cursor-pointer shadow-sm"
+                  >
+                    {chatLoading ? (
+                      <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <MessageCircle size={18} />
+                        {isOwner ? 'Liên hệ khảo sát' : 'Nhắn tin cho chủ nhà'}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={handleToggleFavorite}
+                    className={`w-full flex items-center justify-center gap-2 py-3 font-semibold rounded-xl transition-all cursor-pointer border ${
+                      isFavorite(post?.postId)
+                        ? 'bg-rose-50 border-rose-300 text-rose-600 hover:bg-rose-100'
+                        : 'bg-white border-surface-200 text-surface-600 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-500'
+                    }`}
+                  >
+                    {isFavorite(post?.postId) ? '❤️ Đã yêu thích' : '♡ Thêm vào yêu thích'}
+                  </button>
+                </div>
               )}
             </div>
           ) : (

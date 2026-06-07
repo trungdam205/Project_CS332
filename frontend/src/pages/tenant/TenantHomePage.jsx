@@ -6,6 +6,7 @@ import { propertyApi } from '../../api/propertyApi'
 import { chatApi } from '../../api/chatApi'
 import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
+import { useFavorites } from '../../context/FavoritesContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
@@ -87,6 +88,7 @@ const fuzzyMatch = (query, targetText) => {
 export default function TenantHomePage() {
   const navigate = useNavigate()
   const { user, setUser } = useAuth()
+  const { favorites, isFavorite, addFavorite, removeFavorite, maxFavorites } = useFavorites()
 
   // State
   const [posts, setPosts] = useState([])
@@ -99,6 +101,32 @@ export default function TenantHomePage() {
   const [sortBy, setSortBy] = useState('default')
   const [page, setPage] = useState(1)
   const PER_PAGE = 5
+
+  // Toast state
+  const [favToast, setFavToast] = useState(null) // { type: 'success'|'warn'|'remove', msg }
+
+  const showFavToast = (type, msg) => {
+    setFavToast({ type, msg })
+    setTimeout(() => setFavToast(null), 2800)
+  }
+
+  const handleToggleFavorite = (item) => {
+    if (!user) {
+      setIsAuthModalOpen(true)
+      return
+    }
+    if (isFavorite(item.postId)) {
+      removeFavorite(item.postId)
+      showFavToast('remove', 'Đã xóa khỏi danh sách yêu thích')
+    } else {
+      const success = addFavorite(item)
+      if (success) {
+        showFavToast('success', 'Đã thêm vào danh sách yêu thích ❤️')
+      } else {
+        showFavToast('warn', `Danh sách yêu thích đã đạt giới hạn ${maxFavorites} phòng`)
+      }
+    }
+  }
 
   // Auth intercept state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
@@ -311,6 +339,19 @@ export default function TenantHomePage() {
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto px-4 py-8">
+      {/* ── Favorites Toast ── */}
+      {favToast && (
+        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-lg text-sm font-semibold transition-all animate-fade-in ${
+          favToast.type === 'success' ? 'bg-emerald-600 text-white' :
+          favToast.type === 'warn' ? 'bg-rose-600 text-white' :
+          'bg-surface-700 text-white'
+        }`}>
+          {favToast.type === 'success' && <span>✅</span>}
+          {favToast.type === 'warn' && <span>⚠️</span>}
+          {favToast.type === 'remove' && <span>🗑️</span>}
+          {favToast.msg}
+        </div>
+      )}
       {/* ── Search Bar ── */}
       <div className="w-full max-w-xl mx-auto mb-10">
         <div className="flex items-center bg-white border border-surface-200 rounded-full px-5 py-2 shadow-sm focus-within:ring-2 focus-within:ring-primary-500/20 transition-all">
@@ -540,6 +581,17 @@ export default function TenantHomePage() {
                         className="flex-1 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-full transition-all cursor-pointer text-center"
                       >
                         Chi tiết
+                      </button>
+                      <button
+                        onClick={() => handleToggleFavorite(item)}
+                        title={isFavorite(item.postId) ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+                        className={`flex-1 px-5 py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer text-center border ${
+                          isFavorite(item.postId)
+                            ? 'bg-rose-50 border-rose-300 text-rose-600 hover:bg-rose-100'
+                            : 'bg-white border-surface-300 text-surface-600 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-500'
+                        }`}
+                      >
+                        {isFavorite(item.postId) ? '❤️ Yêu thích' : '♡ Yêu thích'}
                       </button>
                     </div>
                   </div>

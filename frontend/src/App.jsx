@@ -19,6 +19,7 @@ import PostDetailPage from './pages/tenant/PostDetailPage'
 import MyRoomPage from './pages/tenant/MyRoomPage'
 import MyBillsPage from './pages/tenant/MyBillsPage'
 import TenantContractsPage from './pages/tenant/ContractsPage'
+import FavoritesPage from './pages/tenant/FavoritesPage'
 import ChatPage from './pages/ChatPage'
 import ProfilePage from './pages/ProfilePage'
 
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/tenant/my-room" element={<ProtectedRoute requiredRole="tenant"><MyRoomPage /></ProtectedRoute>} />
         <Route path="/tenant/bills" element={<ProtectedRoute requiredRole="tenant"><MyBillsPage /></ProtectedRoute>} />
         <Route path="/tenant/contracts" element={<ProtectedRoute requiredRole="tenant"><TenantContractsPage /></ProtectedRoute>} />
+        <Route path="/tenant/favorites" element={<ProtectedRoute requiredRole="tenant"><FavoritesPage /></ProtectedRoute>} />
 
         {/* SHARED Protected Routes */}
         <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />

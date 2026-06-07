@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { useFavorites } from '../../context/FavoritesContext'
 import {
   LayoutDashboard,
   Building2,
@@ -11,6 +12,7 @@ import {
   Search,
   Home,
   CreditCard,
+  Heart,
   X,
 } from 'lucide-react'
 
@@ -34,7 +36,16 @@ const tenantMenu = [
 
 export default function Sidebar({ isOpen, onClose }) {
   const { isOwner } = useAuth()
-  const menu = isOwner ? ownerMenu : tenantMenu
+  const { favorites } = useFavorites()
+  const favCount = favorites.length
+  const menu = isOwner ? ownerMenu : [
+    { to: '/tenant', icon: Search, label: 'Tìm phòng' },
+    { to: '/tenant/my-room', icon: Home, label: 'Phòng của tôi' },
+    { to: '/tenant/favorites', icon: Heart, label: 'Yêu thích', badge: favCount || null },
+    { to: '/tenant/bills', icon: CreditCard, label: 'Hóa đơn' },
+    { to: '/tenant/contracts', icon: FileSignature, label: 'Hợp đồng' },
+    { to: '/chat', icon: MessageCircle, label: 'Tin nhắn' },
+  ]
 
   return (
     <>
@@ -77,7 +88,12 @@ export default function Sidebar({ isOpen, onClose }) {
               }
             >
               <item.icon size={20} />
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {item.badge != null && item.badge > 0 && (
+                <span className="ml-auto px-2 py-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full leading-none">
+                  {item.badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
