@@ -128,10 +128,27 @@ public class BillService {
         // Room monthly rent: use applied_normal_price from the Record
         BigDecimal roomBill = record.getAppliedNormalPrice() != null ? record.getAppliedNormalPrice() : BigDecimal.ZERO;
 
-        // Tổng tiền hóa đơn tháng
-        BigDecimal totalAmount = roomBill.add(elecBill).add(waterBill).add(aminityBill);
+        // 6. KIỂM TRA HÓA ĐƠN THÁNG ĐẦU TIÊN — cộng thêm tiền cọc nếu có
+        // Lấy hợp đồng để kiểm tra startDate
+        com.trosmart.backend.entity.Contract contract = contractRepository.findById(record.getContractId())
+                .orElse(null);
 
-        // 6. Build Entity - Đảm bảo truyền đủ các trường Amount tiêu thụ xuống DB
+        BigDecimal depositAmount = BigDecimal.ZERO;
+        if (contract != null && contract.getDepositAmount() != null
+                && contract.getDepositAmount().compareTo(BigDecimal.ZERO) > 0) {
+            java.time.LocalDate startDate = contract.getStartDate();
+            // Là tháng đầu tiên nếu month/year của hóa đơn trùng với tháng/năm bắt đầu hợp đồng
+            boolean isFirstMonth = (startDate.getMonthValue() == record.getBillingMonth()
+                    && startDate.getYear() == record.getBillingYear());
+            if (isFirstMonth) {
+                depositAmount = contract.getDepositAmount();
+            }
+        }
+
+        // Tổng tiền hóa đơn tháng (bao gồm cọc nếu tháng đầu)
+        BigDecimal totalAmount = roomBill.add(elecBill).add(waterBill).add(aminityBill).add(depositAmount);
+
+        // 7. Build Entity - Đảm bảo truyền đủ các trường Amount tiêu thụ xuống DB
         MonthlyBill bill = MonthlyBill.builder()
                 .recordId(record.getRecordId())
                 .billingDate(LocalDate.now())
@@ -139,6 +156,7 @@ public class BillService {
                 .elecBill(elecBill)
                 .waterBill(waterBill)
                 .amenityBill(aminityBill)
+                .depositAmount(depositAmount.compareTo(BigDecimal.ZERO) > 0 ? depositAmount : null)
                 .totalAmount(totalAmount)
                 .status("unpaid")
                 .build();
@@ -211,6 +229,7 @@ public class BillService {
                         .elecBill(bill.getElecBill())
                         .waterBill(bill.getWaterBill())
                         .amenityBill(bill.getAmenityBill())
+                        .depositAmount(bill.getDepositAmount())
                         .totalAmount(bill.getTotalAmount())
                         .paymentProofUrl(bill.getPaymentProofUrl())
                         .status(bill.getStatus())

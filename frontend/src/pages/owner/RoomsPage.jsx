@@ -69,6 +69,7 @@ export default function RoomsPage() {
   const [loading, setLoading] = useState(true)
   const [roomsLoading, setRoomsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [selectedIds, setSelectedIds] = useState([])
 
   // Modal
   const [showModal, setShowModal] = useState(false)
@@ -174,7 +175,14 @@ export default function RoomsPage() {
 
   const openCreate = () => {
     setEditingRoom(null)
-    setForm({ ...emptyForm })
+    const currentProperty = properties.find(p => p.propertyId === selectedPropertyId)
+    setForm({ 
+      ...emptyForm,
+      basePrice: currentProperty?.basePrice || '',
+      elecKind: currentProperty?.elecKind || 'elec_normal',
+      elecPriceKwh: currentProperty?.elecPriceKwh || '',
+      waterPriceM3: currentProperty?.waterPriceM3 || '',
+    })
     setShowModal(true)
   }
 
@@ -201,6 +209,16 @@ export default function RoomsPage() {
       alert('Vui lòng nhập số phòng!')
       return
     }
+
+    const isDuplicate = rooms.some(room => 
+      room.roomNumber.toLowerCase() === form.roomNumber.trim().toLowerCase() && 
+      room.roomId !== (editingRoom ? editingRoom.roomId : null)
+    )
+    if (isDuplicate) {
+      alert('Tên phòng đã tồn tại')
+      return
+    }
+
     if (!form.areaSqm || parseFloat(form.areaSqm) <= 0) {
       alert('Vui lòng nhập diện tích hợp lệ (> 0)!')
       return
@@ -271,10 +289,30 @@ export default function RoomsPage() {
       await roomApi.delete(room.roomId)
       alert('Đã xóa phòng thành công!')
       fetchRooms(selectedPropertyId)
+      setSelectedIds(prev => prev.filter(id => id !== room.roomId))
     } catch (err) {
       console.error(err)
       alert(err.response?.data?.message || 'Không thể xóa phòng này.')
     }
+  }
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Bạn có chắc muốn xóa ${selectedIds.length} phòng đã chọn không?`)) return
+    try {
+      setRoomsLoading(true)
+      await Promise.all(selectedIds.map(id => roomApi.delete(id)))
+      setSelectedIds([])
+      fetchRooms(selectedPropertyId)
+    } catch (err) {
+      console.error(err)
+      alert('Có lỗi khi xóa hàng loạt phòng.')
+    } finally {
+      setRoomsLoading(false)
+    }
+  }
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
   }
 
   const handleChange = (field, value) => {
@@ -289,7 +327,8 @@ export default function RoomsPage() {
   const isStudioOrMini = selectedProperty?.type === 'studio' || selectedProperty?.type === 'mini_apartment'
 
   return (
-    <div className="animate-fade-in space-y-6 p-6">
+    <>
+      <div className="animate-fade-in space-y-6 p-6">
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center gap-2 text-sm text-surface-500">
         <Link to="/owner/properties" className="hover:text-primary-600 transition-colors">Khu trọ</Link>
@@ -439,6 +478,15 @@ export default function RoomsPage() {
                       <Trash2 size={13} />
                       Xóa phòng
                     </button>
+                    <div className="w-px h-4 bg-surface-200 mx-0.5"></div>
+                    <div className="flex items-center justify-center p-1.5 cursor-pointer" onClick={e => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(room.roomId)}
+                        onChange={() => toggleSelect(room.roomId)}
+                        className="w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -648,6 +696,20 @@ export default function RoomsPage() {
           </div>
         </form>
       </Modal>
-    </div>
+      </div>
+
+      {/* FLOATING BULK DELETE BUTTON */}
+      {selectedIds.length > 1 && (
+        <div className="fixed bottom-8 left-8 z-[99]">
+          <button
+            onClick={handleBulkDelete}
+            className="flex items-center gap-2 px-5 py-2.5 bg-danger-600 hover:bg-danger-700 text-white text-sm font-semibold rounded-full shadow-2xl hover:shadow-danger-500/30 transition-all border border-danger-500 animate-scale-in"
+          >
+            <Trash2 size={18} />
+            Xóa {selectedIds.length} mục đã chọn
+          </button>
+        </div>
+      )}
+    </>
   )
 }

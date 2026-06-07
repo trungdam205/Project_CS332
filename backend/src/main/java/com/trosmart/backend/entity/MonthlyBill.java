@@ -44,6 +44,9 @@ public class MonthlyBill {
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
+    @Column(name = "deposit_amount", precision = 12, scale = 2)
+    private BigDecimal depositAmount; // Tiền cọc, cộng vào tháng đầu tiên (null nếu không phải tháng đầu)
+
     @Column(name = "payment_proof_url", length = 500)
     private String paymentProofUrl;
 

@@ -86,10 +86,10 @@ export default function ContractsPage() {
   }
 
   const handleDeleteDraft = async (contractId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa hợp đồng nháp này không?')) return
+    if (!window.confirm('Bạn có chắc chắn muốn xóa hợp đồng này không?')) return
     try {
       await contractApi.deleteDraft(contractId)
-      alert('Xóa hợp đồng nháp thành công!')
+      alert('Xóa hợp đồng thành công!')
       fetchPendingContracts()
       if (createdContract && (createdContract.contractId === contractId || createdContract.contract_id === contractId)) {
         setCreatedContract(null)
@@ -153,7 +153,7 @@ export default function ContractsPage() {
             ...prev,
             roomId: targetRoomId.toString(),
             rentPricePerMonth: selectedRoom.basePrice.toString(),
-            depositAmount: (selectedRoom.basePrice * 2).toString(), // Mặc định cọc 2 tháng
+            depositAmount: '0', // Mặc định tiền cọc là 0
           }))
         }
       }
@@ -171,7 +171,7 @@ export default function ContractsPage() {
       ...form,
       roomId,
       rentPricePerMonth: selectedRoom ? selectedRoom.basePrice.toString() : '',
-      depositAmount: selectedRoom ? (selectedRoom.basePrice * 2).toString() : '', // Mặc định cọc 2 tháng
+      depositAmount: '0', // Mặc định tiền cọc là 0
     })
   }
 
@@ -207,7 +207,7 @@ export default function ContractsPage() {
         rentPricePerMonth: Number(form.rentPricePerMonth),
       }
 
-      // Tạo hợp đồng nháp với ownerId của user đang đăng nhập
+      // Tạo hợp đồng với ownerId của user đang đăng nhập
       const res = await contractApi.create(data, user.userId)
       const created = res.data?.data || res.data
       setCreatedContract({
@@ -218,7 +218,7 @@ export default function ContractsPage() {
       setSelectedPropertyId('')
       fetchPendingContracts()
     } catch (err) {
-      setError(err.response?.data?.message || 'Không thể tạo hợp đồng nháp. Vui lòng kiểm tra lại thông tin.')
+      setError(err.response?.data?.message || 'Không thể tạo hợp đồng. Vui lòng kiểm tra lại thông tin.')
       console.error(err)
     } finally {
       setSubmitting(false)
@@ -247,7 +247,7 @@ export default function ContractsPage() {
           Tạo hợp đồng thuê phòng
         </h1>
         <p className="text-sm text-surface-500 mt-1">
-          Lập hợp đồng thuê phòng nháp cho người thuê và phát hành mã OTP để ký kết điện tử.
+          Lập hợp đồng thuê phòng cho người thuê và phát hành mã OTP để ký kết điện tử.
         </p>
       </div>
 
@@ -258,7 +258,7 @@ export default function ContractsPage() {
             <div className="p-3 bg-accent-50 text-accent-600 rounded-full mb-4 animate-bounce-slow">
               <ShieldCheck size={48} className="stroke-2" />
             </div>
-            <h2 className="text-xl font-bold text-surface-950">Tạo hợp đồng nháp thành công!</h2>
+            <h2 className="text-xl font-bold text-surface-950">Tạo hợp đồng thành công!</h2>
             <p className="text-sm text-surface-500 mt-1">Hợp đồng đã được lưu dưới dạng chờ ký (PENDING).</p>
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs font-medium text-surface-400">Trạng thái hiện tại:</span>
@@ -496,7 +496,7 @@ export default function ContractsPage() {
             <div className="bg-surface-50 border border-surface-200 p-4 rounded-2xl flex items-start gap-3">
               <CheckCircle className="text-accent-500 shrink-0 mt-0.5 animate-pulse-soft" size={18} />
               <p className="text-xs text-surface-600 leading-relaxed">
-                Sau khi tạo hợp đồng nháp, hệ thống sẽ phát sinh mã OTP ký hợp đồng. Khách thuê (Tenant) có thể ký điện tử bằng cách nhập mã này trong tài khoản của họ. Hợp đồng sẽ chuyển sang trạng thái hoạt động ngay khi ký.
+                Sau khi tạo hợp đồng, hệ thống sẽ phát sinh mã OTP ký hợp đồng. Khách thuê (Tenant) có thể ký điện tử bằng cách nhập mã này trong tài khoản của họ. Hợp đồng sẽ chuyển sang trạng thái hoạt động ngay khi ký.
               </p>
             </div>
 
@@ -506,7 +506,7 @@ export default function ContractsPage() {
                 disabled={submitting}
                 className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-60 text-white font-semibold rounded-xl transition-all shadow-lg shadow-primary-500/10"
               >
-                {submitting ? 'Đang tạo hợp đồng...' : 'Tạo hợp đồng nháp'}
+                {submitting ? 'Đang tạo hợp đồng...' : 'Tạo hợp đồng'}
                 <ArrowRight size={18} />
               </button>
             </div>
@@ -568,7 +568,7 @@ export default function ContractsPage() {
                         onClick={() => handleDeleteDraft(c.contractId || c.contract_id)}
                         className="px-3 py-1.5 bg-danger-50 hover:bg-danger-100 text-danger-600 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                       >
-                        Xóa nháp
+                        Xóa hợp đồng
                       </button>
                     </div>
                   </div>

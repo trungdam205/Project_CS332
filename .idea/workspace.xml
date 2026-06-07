@@ -6,8 +6,18 @@
   <component name="ChangeListManager">
     <list default="true" id="bdcec5b9-2b12-477c-80ca-e105200d9bc2" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/src/main/resources/application.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/resources/application.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/dto/response/BillResponse.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/dto/response/BillResponse.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/entity/MonthlyBill.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/entity/MonthlyBill.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/service/BillService.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/service/BillService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/service/impl/RoomServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/backend/src/main/java/com/trosmart/backend/service/impl/RoomServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/LoginPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/LoginPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/ProfilePage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/ProfilePage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/owner/BillsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/owner/BillsPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/owner/ContractsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/owner/ContractsPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/owner/PostsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/owner/PostsPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/owner/PropertiesPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/owner/PropertiesPage.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/owner/RoomsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/owner/RoomsPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/tenant/ContractsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/tenant/ContractsPage.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -42,12 +52,12 @@
     &quot;assignee&quot;: &quot;LordDuong&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/trungdam205/Project_CS332.git&quot;,
-    &quot;accountId&quot;: &quot;c723e1be-682f-4421-afe4-ede04ca48181&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/trungdam205/Project_CS332.git",
+    "accountId": "60836ed5-b313-40d7-9862-60762f460fa2"
   }
-}</component>
+}]]></component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 6
 }</component>
@@ -87,8 +97,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.25410.109" />
-        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-IU-251.25410.109" />
+        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.27397.103" />
       </set>
     </attachedChunks>
   </component>

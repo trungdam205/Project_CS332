@@ -75,6 +75,7 @@ export default function PostsPage() {
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [selectedIds, setSelectedIds] = useState([])
 
   useEffect(() => {
     if (form.roomId) {
@@ -347,6 +348,8 @@ export default function PostsPage() {
       setLoading(true)
       await postApi.delete(deleteTarget.postId)
       fetchPosts()
+      // Remove from selected if it was selected
+      setSelectedIds(prev => prev.filter(id => id !== deleteTarget.postId))
     } catch (err) {
       setError('Xóa tin đăng thất bại.')
       console.error(err)
@@ -354,6 +357,25 @@ export default function PostsPage() {
       setLoading(false)
       setDeleteTarget(null)
     }
+  }
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Bạn có chắc muốn xóa ${selectedIds.length} tin đăng đã chọn?`)) return
+    try {
+      setLoading(true)
+      await Promise.all(selectedIds.map(id => postApi.delete(id)))
+      setSelectedIds([])
+      fetchPosts()
+    } catch (err) {
+      setError('Xóa tin đăng hàng loạt thất bại.')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
   }
 
   // ===== Quản lý ảnh =====
@@ -405,442 +427,474 @@ export default function PostsPage() {
   }
 
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-surface-900">Quản lý tin đăng</h1>
-          <p className="text-sm text-surface-500 mt-1">Đăng tin cho thuê các phòng trọ trống để tiếp cận người thuê</p>
+    <>
+      <div className="animate-fade-in space-y-6 p-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-surface-900">Quản lý tin đăng</h1>
+            <p className="text-sm text-surface-500 mt-1">Đăng tin cho thuê các phòng trọ trống để tiếp cận người thuê</p>
+          </div>
+          <button
+            onClick={handleOpenCreate}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-xl transition-all shadow-lg shadow-primary-500/10"
+          >
+            <Plus size={18} />
+            Tạo tin đăng mới
+          </button>
         </div>
-        <button
-          onClick={handleOpenCreate}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-xl transition-all shadow-lg shadow-primary-500/10"
-        >
-          <Plus size={18} />
-          Tạo tin đăng mới
-        </button>
-      </div>
 
-      {loading && posts.length === 0 ? (
-        <LoadingSpinner size="lg" text="Đang tải danh sách tin đăng..." />
-      ) : (
-        <>
-          {posts.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-surface-200 p-12 text-center max-w-md mx-auto mt-8">
-              <div className="p-4 bg-primary-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto text-primary-600 mb-4">
-                <Building2 size={32} />
+        {loading && posts.length === 0 ? (
+          <LoadingSpinner size="lg" text="Đang tải danh sách tin đăng..." />
+        ) : (
+          <>
+            {posts.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-surface-200 p-12 text-center max-w-md mx-auto mt-8">
+                <div className="p-4 bg-primary-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto text-primary-600 mb-4">
+                  <Building2 size={32} />
+                </div>
+                <h3 className="text-lg font-semibold text-surface-900">Chưa có tin đăng nào</h3>
+                <p className="text-sm text-surface-500 mt-2">
+                  Hãy bắt đầu tạo tin đăng cho thuê phòng để có thể kết nối với những khách hàng đang tìm phòng.
+                </p>
+                <button
+                  onClick={handleOpenCreate}
+                  className="mt-6 px-5 py-2.5 bg-primary-600 text-white font-medium rounded-xl hover:bg-primary-700 transition-colors"
+                >
+                  Tạo tin đầu tiên
+                </button>
               </div>
-              <h3 className="text-lg font-semibold text-surface-900">Chưa có tin đăng nào</h3>
-              <p className="text-sm text-surface-500 mt-2">
-                Hãy bắt đầu tạo tin đăng cho thuê phòng để có thể kết nối với những khách hàng đang tìm phòng.
-              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {posts.map((post) => {
+                  const statusStyle = getStatusStyle(post.status)
+                  const hasImages = post.images && post.images.length > 0
+                  const coverImage = hasImages ? getAssetUrl(post.images[0].postImageUrl) : null
+
+                  return (
+                    <div
+                      key={post.postId}
+                      className="bg-white rounded-2xl border border-surface-200 overflow-hidden hover:shadow-xl hover:border-surface-300 transition-all flex flex-col group"
+                    >
+                      {/* Cover image / placeholder */}
+                      <div className="relative h-48 bg-surface-100 flex items-center justify-center overflow-hidden">
+                        {coverImage ? (
+                          <img
+                            src={coverImage}
+                            alt={post.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center text-surface-400">
+                            <ImageIcon size={40} className="stroke-1 mb-2" />
+                            <span className="text-xs">Chưa có hình ảnh</span>
+                          </div>
+                        )}
+
+                        {/* Status Badge */}
+                        <span
+                          className={`absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm ${statusStyle.bg} ${statusStyle.text}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
+                          {statusStyle.label}
+                        </span>
+                      </div>
+
+                      {/* Content */}
+                      <div className="p-5 flex-1 flex flex-col">
+                        <h3 className="font-semibold text-surface-950 line-clamp-1 group-hover:text-primary-600 transition-colors">
+                          {post.title}
+                        </h3>
+                        <p className="text-sm text-surface-500 mt-1 line-clamp-2 min-h-[40px]">
+                          {post.description || 'Không có mô tả.'}
+                        </p>
+
+                        <div className="mt-4 pt-4 border-t border-surface-100 grid grid-cols-2 gap-4 text-xs text-surface-500">
+                          <div>
+                            <p className="text-surface-400">Phòng đăng tin</p>
+                            <p className="font-semibold text-surface-700 mt-0.5">Phòng {post.room?.roomNumber || post.roomId}</p>
+                          </div>
+                          <div>
+                            <p className="text-surface-400">Ngày đăng</p>
+                            <p className="font-medium text-surface-700 mt-0.5">{formatDate(post.publishedAt)}</p>
+                          </div>
+                        </div>
+
+                        {post.room?.amenities?.length > 0 && (
+                          <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-surface-100/70 pt-3">
+                            {post.room.amenities.slice(0, 3).map((a) => (
+                              <span key={a.amenityId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-50 border border-surface-150 rounded-lg text-[10px] text-surface-500 font-medium">
+                                <AmenityIcon iconName={a.icon} showBg={false} size={10} />
+                                {a.name}
+                              </span>
+                            ))}
+                            {post.room.amenities.length > 3 && (
+                              <span className="text-[10px] text-surface-400 font-medium self-center ml-1">
+                                +{post.room.amenities.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Actions */}
+                        <div className="mt-6 flex items-center gap-2">
+                          <button
+                            onClick={() => handleOpenImages(post)}
+                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 transition-colors"
+                          >
+                            <ImageIcon size={14} />
+                            Ảnh ({post.images?.length || 0})
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(post)}
+                            className="p-2 rounded-xl border border-surface-200 text-surface-500 hover:text-primary-600 hover:bg-primary-50 transition-colors"
+                            title="Sửa tin đăng"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget(post)}
+                            className="p-2 rounded-xl border border-surface-200 text-surface-500 hover:text-danger-600 hover:bg-danger-50 transition-colors"
+                            title="Xóa tin đăng"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                          <div className="w-px h-5 bg-surface-200 mx-0.5"></div>
+                          <div className="p-2 flex items-center justify-center cursor-pointer" onClick={e => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(post.postId)}
+                              onChange={() => toggleSelect(post.postId)}
+                              className="w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* CREATE / EDIT POST MODAL */}
+        <Modal
+          isOpen={showFormModal}
+          onClose={() => setShowFormModal(false)}
+          title={editingId ? 'Cập nhật tin đăng' : 'Tạo tin đăng mới'}
+          size="lg"
+        >
+          <form onSubmit={handleSavePost} className="space-y-4">
+            {error && (
+              <div className="p-3.5 bg-danger-50 text-danger-600 text-sm rounded-xl flex items-start gap-2.5">
+                <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5">Khu trọ</label>
+                <select
+                  value={selectedPropertyId}
+                  onChange={(e) => setSelectedPropertyId(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+                  disabled={!!editingId}
+                >
+                  <option value="">-- Chọn khu trọ --</option>
+                  {properties.map((p) => (
+                    <option key={p.propertyId} value={p.propertyId}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5">Phòng cần đăng</label>
+                <select
+                  value={form.roomId}
+                  onChange={(e) => setForm({ ...form, roomId: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+                  disabled={!selectedPropertyId || !!editingId}
+                >
+                  <option value="">-- Chọn phòng --</option>
+                  {rooms.map((r) => {
+                    const isRented = r.status?.toLowerCase() === 'unavailable'
+                    return (
+                      <option 
+                        key={r.roomId} 
+                        value={r.roomId}
+                        disabled={isRented}
+                        className={isRented ? 'text-surface-400 bg-surface-50 cursor-not-allowed' : ''}
+                      >
+                        Phòng {r.roomNumber} - {formatCurrency(r.basePrice)}/tháng {isRented ? '(Đã cho thuê)' : '(Trống)'}
+                      </option>
+                    )
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {selectedRoomDetails?.amenities?.length > 0 && (
+              <div className="animate-fade-in">
+                <label className="block text-sm font-semibold text-surface-700 mb-1.5">Tiện ích đi kèm phòng (hiển thị riêng trong tin đăng)</label>
+                <div className="flex flex-wrap gap-2 p-3 bg-surface-50 border border-surface-150 rounded-xl">
+                  {selectedRoomDetails.amenities.map((a) => (
+                    <span
+                      key={a.amenityId}
+                      className="flex items-center gap-1 px-2.5 py-1 bg-white border border-surface-200 rounded-lg text-xs text-surface-600 shadow-sm"
+                    >
+                      <AmenityIcon iconName={a.icon} showBg={false} size={14} className="mr-0.5" />
+                      {a.name}
+                      {a.monthlyFee > 0 && (
+                        <span className="text-surface-400 ml-0.5 text-[10px]">
+                          ({formatCurrency(a.monthlyFee)})
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-surface-700 mb-1.5">Tiêu đề tin đăng</label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: Phòng trọ khép kín đầy đủ tiện nghi quận Cầu Giấy..."
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-surface-700 mb-1.5">Mô tả chi tiết</label>
+              <textarea
+                rows={4}
+                placeholder="Mô tả đặc điểm phòng, tiện ích, vị trí, quy định, thông tin liên hệ..."
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all resize-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-surface-700 mb-1.5 font-semibold">Hình ảnh tin đăng</label>
+
+              {/* Grid of previews */}
+              {((editingId && existingImages.length > 0) || filePreviews.length > 0) && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 mb-3">
+                  {/* Existing Images */}
+                  {editingId && existingImages.map((img) => (
+                    <div key={img.imageId} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
+                      <img
+                        src={getAssetUrl(img.postImageUrl)}
+                        alt="Existing image"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExistingImage(img.imageId)}
+                        className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                        title="Xoa anh"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+
+                  {/* Newly Selected Previews */}
+                  {filePreviews.map((previewUrl, index) => (
+                    <div key={previewUrl} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
+                      <img
+                        src={previewUrl}
+                        alt="New preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-primary-600/90 text-white text-[9px] font-bold rounded">Mới</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSelectedFile(index)}
+                        className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                        title="Bo chon"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* File Upload Trigger */}
+              <div className="border-2 border-dashed border-surface-200 hover:border-primary-400 hover:bg-surface-50/50 rounded-xl p-4 flex flex-col items-center justify-center bg-surface-50 cursor-pointer relative group transition-all">
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+                <Upload className="text-surface-400 group-hover:text-primary-500 mb-1 transition-colors" size={20} />
+                <p className="text-xs font-semibold text-surface-700">Nhấp để chọn ảnh tải lên</p>
+                <p className="text-[10px] text-surface-400 mt-0.5">Tải lên nhiều file ảnh PNG, JPG, JPEG (tối đa 5MB/file)</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5">Trạng thái</label>
+                <select
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+                >
+                  <option value="active">Hiển thị</option>
+                  <option value="hidden">Ẩn tin</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1.5">Thời gian đăng bài</label>
+                <input
+                  type="datetime-local"
+                  value={form.publishedAt}
+                  onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t border-surface-150 items-center">
+              {saveStatusText && (
+                <span className="text-xs text-primary-600 animate-pulse flex items-center gap-1.5 mr-auto">
+                  <span className="h-2 w-2 rounded-full bg-primary-600 animate-ping" />
+                  {saveStatusText}
+                </span>
+              )}
               <button
-                onClick={handleOpenCreate}
-                className="mt-6 px-5 py-2.5 bg-primary-600 text-white font-medium rounded-xl hover:bg-primary-700 transition-colors"
+                type="button"
+                onClick={() => setShowFormModal(false)}
+                className="px-4 py-2.5 text-sm font-medium text-surface-700 hover:bg-surface-100 rounded-xl transition-colors"
               >
-                Tạo tin đầu tiên
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60 rounded-xl transition-colors"
+              >
+                {saving ? 'Đang lưu...' : 'Lưu tin đăng'}
               </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {posts.map((post) => {
-                const statusStyle = getStatusStyle(post.status)
-                const hasImages = post.images && post.images.length > 0
-                const coverImage = hasImages ? getAssetUrl(post.images[0].postImageUrl) : null
+          </form>
+        </Modal>
 
-                return (
-                  <div
-                    key={post.postId}
-                    className="bg-white rounded-2xl border border-surface-200 overflow-hidden hover:shadow-xl hover:border-surface-300 transition-all flex flex-col group"
-                  >
-                    {/* Cover image / placeholder */}
-                    <div className="relative h-48 bg-surface-100 flex items-center justify-center overflow-hidden">
-                      {coverImage ? (
-                        <img
-                          src={coverImage}
-                          alt={post.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center text-surface-400">
-                          <ImageIcon size={40} className="stroke-1 mb-2" />
-                          <span className="text-xs">Chưa có hình ảnh</span>
-                        </div>
-                      )}
-
-                      {/* Status Badge */}
-                      <span
-                        className={`absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm ${statusStyle.bg} ${statusStyle.text}`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
-                        {statusStyle.label}
-                      </span>
-                    </div>
-
-                    {/* Content */}
-                    <div className="p-5 flex-1 flex flex-col">
-                      <h3 className="font-semibold text-surface-950 line-clamp-1 group-hover:text-primary-600 transition-colors">
-                        {post.title}
-                      </h3>
-                      <p className="text-sm text-surface-500 mt-1 line-clamp-2 min-h-[40px]">
-                        {post.description || 'Không có mô tả.'}
-                      </p>
-
-                      <div className="mt-4 pt-4 border-t border-surface-100 grid grid-cols-2 gap-4 text-xs text-surface-500">
-                        <div>
-                          <p className="text-surface-400">Phòng đăng tin</p>
-                          <p className="font-semibold text-surface-700 mt-0.5">Phòng {post.room?.roomNumber || post.roomId}</p>
-                        </div>
-                        <div>
-                          <p className="text-surface-400">Ngày đăng</p>
-                          <p className="font-medium text-surface-700 mt-0.5">{formatDate(post.publishedAt)}</p>
-                        </div>
-                      </div>
-
-                      {post.room?.amenities?.length > 0 && (
-                        <div className="mt-3.5 flex flex-wrap gap-1.5 border-t border-surface-100/70 pt-3">
-                          {post.room.amenities.slice(0, 3).map((a) => (
-                            <span key={a.amenityId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-50 border border-surface-150 rounded-lg text-[10px] text-surface-500 font-medium">
-                              <AmenityIcon iconName={a.icon} showBg={false} size={10} />
-                              {a.name}
-                            </span>
-                          ))}
-                          {post.room.amenities.length > 3 && (
-                            <span className="text-[10px] text-surface-400 font-medium self-center ml-1">
-                              +{post.room.amenities.length - 3}
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Actions */}
-                      <div className="mt-6 flex items-center gap-2">
-                        <button
-                          onClick={() => handleOpenImages(post)}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 transition-colors"
-                        >
-                          <ImageIcon size={14} />
-                          Ảnh ({post.images?.length || 0})
-                        </button>
-                        <button
-                          onClick={() => handleOpenEdit(post)}
-                          className="p-2 rounded-xl border border-surface-200 text-surface-500 hover:text-primary-600 hover:bg-primary-50 transition-colors"
-                          title="Sửa tin đăng"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(post)}
-                          className="p-2 rounded-xl border border-surface-200 text-surface-500 hover:text-danger-600 hover:bg-danger-50 transition-colors"
-                          title="Xóa tin đăng"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </>
-      )}
-
-      {/* CREATE / EDIT POST MODAL */}
-      <Modal
-        isOpen={showFormModal}
-        onClose={() => setShowFormModal(false)}
-        title={editingId ? 'Cập nhật tin đăng' : 'Tạo tin đăng mới'}
-        size="lg"
-      >
-        <form onSubmit={handleSavePost} className="space-y-4">
-          {error && (
-            <div className="p-3.5 bg-danger-50 text-danger-600 text-sm rounded-xl flex items-start gap-2.5">
-              <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1.5">Khu trọ</label>
-              <select
-                value={selectedPropertyId}
-                onChange={(e) => setSelectedPropertyId(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-                disabled={!!editingId}
-              >
-                <option value="">-- Chọn khu trọ --</option>
-                {properties.map((p) => (
-                  <option key={p.propertyId} value={p.propertyId}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1.5">Phòng cần đăng</label>
-              <select
-                value={form.roomId}
-                onChange={(e) => setForm({ ...form, roomId: e.target.value })}
-                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-                disabled={!selectedPropertyId || !!editingId}
-              >
-                <option value="">-- Chọn phòng --</option>
-                {rooms.map((r) => (
-                  <option key={r.roomId} value={r.roomId}>
-                    Phòng {r.roomNumber} - {formatCurrency(r.basePrice)}/tháng ({r.status})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {selectedRoomDetails?.amenities?.length > 0 && (
-            <div className="animate-fade-in">
-              <label className="block text-sm font-semibold text-surface-700 mb-1.5">Tiện ích đi kèm phòng (hiển thị riêng trong tin đăng)</label>
-              <div className="flex flex-wrap gap-2 p-3 bg-surface-50 border border-surface-150 rounded-xl">
-                {selectedRoomDetails.amenities.map((a) => (
-                  <span
-                    key={a.amenityId}
-                    className="flex items-center gap-1 px-2.5 py-1 bg-white border border-surface-200 rounded-lg text-xs text-surface-600 shadow-sm"
-                  >
-                    <AmenityIcon iconName={a.icon} showBg={false} size={14} className="mr-0.5" />
-                    {a.name}
-                    {a.monthlyFee > 0 && (
-                      <span className="text-surface-400 ml-0.5 text-[10px]">
-                        ({formatCurrency(a.monthlyFee)})
-                      </span>
-                    )}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-surface-700 mb-1.5">Tiêu đề tin đăng</label>
-            <input
-              type="text"
-              required
-              placeholder="Ví dụ: Phòng trọ khép kín đầy đủ tiện nghi quận Cầu Giấy..."
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-surface-700 mb-1.5">Mô tả chi tiết</label>
-            <textarea
-              rows={4}
-              placeholder="Mô tả đặc điểm phòng, tiện ích, vị trí, quy định, thông tin liên hệ..."
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all resize-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-surface-700 mb-1.5 font-semibold">Hình ảnh tin đăng</label>
-
-            {/* Grid of previews */}
-            {((editingId && existingImages.length > 0) || filePreviews.length > 0) && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 mb-3">
-                {/* Existing Images */}
-                {editingId && existingImages.map((img) => (
-                  <div key={img.imageId} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
-                    <img
-                      src={getAssetUrl(img.postImageUrl)}
-                      alt="Existing image"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteExistingImage(img.imageId)}
-                      className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-                      title="Xoa anh"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-
-                {/* Newly Selected Previews */}
-                {filePreviews.map((previewUrl, index) => (
-                  <div key={previewUrl} className="relative aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-50 group">
-                    <img
-                      src={previewUrl}
-                      alt="New preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-primary-600/90 text-white text-[9px] font-bold rounded">Mới</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSelectedFile(index)}
-                      className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-                      title="Bo chon"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
+        {/* IMAGE MANAGEMENT MODAL */}
+        <Modal
+          isOpen={showImageModal}
+          onClose={() => setShowImageModal(false)}
+          title={`Quản lý hình ảnh: ${selectedPost?.title}`}
+          size="lg"
+        >
+          <div className="space-y-6">
+            {imageError && (
+              <div className="p-3 bg-danger-50 text-danger-600 text-xs rounded-xl">
+                {imageError}
               </div>
             )}
 
-            {/* File Upload Trigger */}
-            <div className="border-2 border-dashed border-surface-200 hover:border-primary-400 hover:bg-surface-50/50 rounded-xl p-4 flex flex-col items-center justify-center bg-surface-50 cursor-pointer relative group transition-all">
+            {/* Upload Section */}
+            <div className="p-6 border-2 border-dashed border-surface-200 rounded-2xl flex flex-col items-center justify-center bg-surface-50 group hover:border-primary-400 transition-colors relative">
               <input
                 type="file"
-                multiple
                 accept="image/*"
-                onChange={handleFileChange}
+                onChange={handleUploadImage}
                 className="absolute inset-0 opacity-0 cursor-pointer"
+                disabled={uploadingImage}
               />
-              <Upload className="text-surface-400 group-hover:text-primary-500 mb-1 transition-colors" size={20} />
-              <p className="text-xs font-semibold text-surface-700">Nhấp để chọn ảnh tải lên</p>
-              <p className="text-[10px] text-surface-400 mt-0.5">Tải lên nhiều file ảnh PNG, JPG, JPEG (tối đa 5MB/file)</p>
+              {uploadingImage ? (
+                <LoadingSpinner size="sm" text="Đang tải ảnh lên..." />
+              ) : (
+                <>
+                  <Upload className="text-surface-400 group-hover:text-primary-500 mb-2 transition-colors" size={28} />
+                  <p className="text-sm font-semibold text-surface-700">Tải ảnh mới lên</p>
+                  <p className="text-xs text-surface-400 mt-1">Hỗ trợ các định dạng PNG, JPG, JPEG</p>
+                </>
+              )}
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Images Grid */}
             <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1.5">Trạng thái</label>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-              >
-                <option value="active">Hiển thị</option>
-                <option value="hidden">Ẩn tin</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-surface-700 mb-1.5">Ngày xuất bản</label>
-              <input
-                type="datetime-local"
-                value={form.publishedAt}
-                onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
-                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-surface-150 items-center">
-            {saveStatusText && (
-              <span className="text-xs text-primary-600 animate-pulse flex items-center gap-1.5 mr-auto">
-                <span className="h-2 w-2 rounded-full bg-primary-600 animate-ping" />
-                {saveStatusText}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowFormModal(false)}
-              className="px-4 py-2.5 text-sm font-medium text-surface-700 hover:bg-surface-100 rounded-xl transition-colors"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60 rounded-xl transition-colors"
-            >
-              {saving ? 'Đang lưu...' : 'Lưu tin đăng'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* IMAGE MANAGEMENT MODAL */}
-      <Modal
-        isOpen={showImageModal}
-        onClose={() => setShowImageModal(false)}
-        title={`Quản lý hình ảnh: ${selectedPost?.title}`}
-        size="lg"
-      >
-        <div className="space-y-6">
-          {imageError && (
-            <div className="p-3 bg-danger-50 text-danger-600 text-xs rounded-xl">
-              {imageError}
-            </div>
-          )}
-
-          {/* Upload Section */}
-          <div className="p-6 border-2 border-dashed border-surface-200 rounded-2xl flex flex-col items-center justify-center bg-surface-50 group hover:border-primary-400 transition-colors relative">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleUploadImage}
-              className="absolute inset-0 opacity-0 cursor-pointer"
-              disabled={uploadingImage}
-            />
-            {uploadingImage ? (
-              <LoadingSpinner size="sm" text="Đang tải ảnh lên..." />
-            ) : (
-              <>
-                <Upload className="text-surface-400 group-hover:text-primary-500 mb-2 transition-colors" size={28} />
-                <p className="text-sm font-semibold text-surface-700">Tải ảnh mới lên</p>
-                <p className="text-xs text-surface-400 mt-1">Hỗ trợ các định dạng PNG, JPG, JPEG</p>
-              </>
-            )}
-          </div>
-
-          {/* Images Grid */}
-          <div>
-            <h3 className="text-sm font-semibold text-surface-900 mb-3">Danh sách hình ảnh hiện tại</h3>
-            {postImages.length === 0 ? (
-              <p className="text-xs text-surface-400 italic">Chưa có ảnh nào được tải lên cho bài viết này.</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {postImages.map((img) => (
-                  <div
-                    key={img.imageId}
-                    className="relative group aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-100"
-                  >
-                    <img
-                      src={getAssetUrl(img.postImageUrl)}
-                      alt="Post attachment"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      onClick={() => handleDeleteImage(img.imageId)}
-                      className="absolute top-1.5 right-1.5 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-                      title="Xóa ảnh này"
+              <h3 className="text-sm font-semibold text-surface-900 mb-3">Danh sách hình ảnh hiện tại</h3>
+              {postImages.length === 0 ? (
+                <p className="text-xs text-surface-400 italic">Chưa có ảnh nào được tải lên cho bài viết này.</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {postImages.map((img) => (
+                    <div
+                      key={img.imageId}
+                      className="relative group aspect-video rounded-xl overflow-hidden border border-surface-200 bg-surface-100"
                     >
-                      <X size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                      <img
+                        src={getAssetUrl(img.postImageUrl)}
+                        alt="Post attachment"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        onClick={() => handleDeleteImage(img.imageId)}
+                        className="absolute top-1.5 right-1.5 p-1 bg-black/60 hover:bg-danger-600 text-white rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                        title="Xóa ảnh này"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          <div className="flex justify-end pt-4 border-t border-surface-150">
-            <button
-              onClick={() => {
-                setShowImageModal(false)
-                fetchPosts() // Để update số ảnh ở list bên ngoài
-              }}
-              className="px-5 py-2.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors"
-            >
-              Hoàn tất
-            </button>
+            <div className="flex justify-end pt-4 border-t border-surface-150">
+              <button
+                onClick={() => {
+                  setShowImageModal(false)
+                  fetchPosts() // Để update số ảnh ở list bên ngoài
+                }}
+                className="px-5 py-2.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors"
+              >
+                Hoàn tất
+              </button>
+            </div>
           </div>
+        </Modal>
+
+        {/* DELETE CONFIRM DIALOG */}
+        <ConfirmDialog
+          isOpen={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDeletePost}
+          title="Xóa tin đăng"
+          message={`Bạn có chắc chắn muốn xóa tin đăng "${deleteTarget?.title}" không? Hành động này không thể hoàn tác.`}
+          confirmText="Xóa tin"
+          danger
+        />
+      </div>
+
+      {/* FLOATING BULK DELETE BUTTON */}
+      {selectedIds.length > 1 && (
+        <div className="fixed bottom-8 left-8 z-[99]">
+          <button
+            onClick={handleBulkDelete}
+            className="flex items-center gap-2 px-5 py-2.5 bg-danger-600 hover:bg-danger-700 text-white text-sm font-semibold rounded-full shadow-2xl hover:shadow-danger-500/30 transition-all border border-danger-500 animate-scale-in"
+          >
+            <Trash2 size={18} />
+            Xóa {selectedIds.length} mục đã chọn
+          </button>
         </div>
-      </Modal>
-
-      {/* DELETE CONFIRM DIALOG */}
-      <ConfirmDialog
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeletePost}
-        title="Xóa tin đăng"
-        message={`Bạn có chắc chắn muốn xóa tin đăng "${deleteTarget?.title}" không? Hành động này không thể hoàn tác.`}
-        confirmText="Xóa tin"
-        danger
-      />
-    </div>
+      )}
+    </>
   )
 }

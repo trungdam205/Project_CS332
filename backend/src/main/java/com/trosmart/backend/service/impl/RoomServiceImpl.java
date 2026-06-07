@@ -107,6 +107,14 @@ public class RoomServiceImpl implements RoomService {
             throw new RuntimeException("Không thể thêm phòng vào khu trọ đã bị xóa!");
         }
 
+        // Kiểm tra xem trong khu trọ này đã có phòng nào có cùng tên (chưa bị xóa) hay chưa
+        boolean roomExists = roomRepository.findAllByProperty_PropertyId(property.getPropertyId())
+                .stream()
+                .anyMatch(r -> r.getDeletedAt() == null && r.getRoomNumber().equalsIgnoreCase(request.getRoomNumber()));
+        if (roomExists) {
+            throw new RuntimeException("Tên phòng đã tồn tại");
+        }
+
         Room room = new Room();
         room.setProperty(property);
         room.setRoomNumber(request.getRoomNumber());
@@ -166,6 +174,16 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse updateRoom(Long roomId, RoomUpdateRequest request) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ với ID: " + roomId));
+
+        // Kiểm tra trùng lặp tên phòng khi update
+        boolean roomExists = roomRepository.findAllByProperty_PropertyId(room.getProperty().getPropertyId())
+                .stream()
+                .anyMatch(r -> r.getDeletedAt() == null 
+                        && r.getRoomNumber().equalsIgnoreCase(request.getRoomNumber()) 
+                        && !r.getRoomId().equals(roomId));
+        if (roomExists) {
+            throw new RuntimeException("Tên phòng đã tồn tại");
+        }
 
         room.setRoomNumber(request.getRoomNumber());
         room.setAreaSqm(request.getAreaSqm());
@@ -337,7 +355,7 @@ public class RoomServiceImpl implements RoomService {
                 .collect(Collectors.toList());
 
         if (rooms.isEmpty()) {
-            throw new RuntimeException("Khu trọ này chưa có phòng nào để thêm tiện ích!");
+            return 0; // Return 0 gracefully instead of throwing exception if no rooms exist yet
         }
 
         int count = 0;

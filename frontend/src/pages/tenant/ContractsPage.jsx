@@ -394,7 +394,7 @@ export default function ContractsPage() {
                 </div>
 
                 <div>
-                  <h4 className="font-bold text-surface-950">ĐIỀU 3: GIÁ THUÊ, CHI PHÍ VÀ TIỀN ĐẶT CỌ</h4>
+                  <h4 className="font-bold text-surface-950">ĐIỀU 3: GIÁ THUÊ, CHI PHÍ VÀ TIỀN ĐẶT CỌC</h4>
                   <ul className="list-disc list-inside text-xs mt-1 space-y-1 pl-2">
                     <li>Giá thuê phòng hàng tháng: <strong className="text-primary-700">{formatCurrency(activeContract.rentPricePerMonth || contractRoom?.basePrice || 0)}/tháng</strong>.</li>
                     <li>Tiền đặt cọc bảo đảm phòng: <strong>{formatCurrency(activeContract.depositAmount || activeContract.deposit_amount || 0)}</strong> (sẽ hoàn lại sau khi thanh lý hợp đồng và trừ đi các hao tổn hư hại nếu có).</li>
