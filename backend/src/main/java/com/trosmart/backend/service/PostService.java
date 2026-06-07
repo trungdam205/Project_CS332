@@ -40,7 +40,7 @@ public class PostService {
 
     // Get all posts
     public List<Post> getAllPosts() {
-        return postRepository.findAll();
+        return postRepository.findAllActivePosts();
     }
 
     // Get post by ID

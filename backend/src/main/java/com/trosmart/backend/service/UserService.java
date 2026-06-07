@@ -6,6 +6,12 @@ import com.trosmart.backend.entity.User;
 import com.trosmart.backend.exception.DuplicateResourceException;
 import com.trosmart.backend.repository.RefreshTokenRepository;
 import com.trosmart.backend.repository.UserRepository;
+import com.trosmart.backend.repository.PropertyRepository;
+import com.trosmart.backend.repository.RoomRepository;
+import com.trosmart.backend.repository.PostRepository;
+import com.trosmart.backend.entity.Property;
+import com.trosmart.backend.entity.Room;
+import com.trosmart.backend.entity.Post;
 import com.trosmart.backend.util.FileStorageUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +30,9 @@ public class UserService {
     private final UserRepository         userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final FileStorageUtil        fileStorageUtil;
+    private final PropertyRepository     propertyRepository;
+    private final RoomRepository         roomRepository;
+    private final PostRepository         postRepository;
 
     // ── Get profile ───────────────────────────────────────────
     public UserResponse getProfile(User currentUser) {
@@ -107,9 +116,32 @@ public class UserService {
         }
 
         // 2. Set deleted_at
-        currentUser.setDeletedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        currentUser.setDeletedAt(now);
 
-        // 3. Thu hồi toàn bộ refresh token
+        // 3. Cascade soft delete: Properties, Rooms, and hide Posts
+        java.util.List<Property> properties = propertyRepository.findAllByOwnerId(id);
+        for (Property property : properties) {
+            if (property.getDeletedAt() == null) {
+                property.setDeletedAt(now);
+                propertyRepository.save(property);
+            }
+            java.util.List<Room> rooms = roomRepository.findAllByProperty_PropertyId(property.getPropertyId());
+            for (Room room : rooms) {
+                if (room.getDeletedAt() == null) {
+                    room.setDeletedAt(now);
+                    roomRepository.save(room);
+                }
+                java.util.Optional<Post> postOpt = postRepository.findByRoomId(room.getRoomId());
+                if (postOpt.isPresent()) {
+                    Post post = postOpt.get();
+                    post.setStatus("hidden");
+                    postRepository.save(post);
+                }
+            }
+        }
+
+        // 4. Thu hồi toàn bộ refresh token
         refreshTokenRepository.revokeAllByUser(currentUser);
 
         userRepository.save(currentUser);

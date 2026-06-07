@@ -11,6 +11,7 @@ import com.trosmart.backend.repository.AmenityRepository;
 import com.trosmart.backend.repository.PropertyRepository;
 import com.trosmart.backend.repository.RoomAmenityRepository;
 import com.trosmart.backend.repository.RoomRepository;
+import com.trosmart.backend.repository.PostRepository;
 import com.trosmart.backend.service.RoomService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,13 +30,16 @@ public class RoomServiceImpl implements RoomService {
     private final PropertyRepository propertyRepository;
     private final AmenityRepository amenityRepository;
     private final RoomAmenityRepository roomAmenityRepository;
+    private final PostRepository postRepository;
 
     public RoomServiceImpl(RoomRepository roomRepository, PropertyRepository propertyRepository,
-                           AmenityRepository amenityRepository, RoomAmenityRepository roomAmenityRepository) {
+                           AmenityRepository amenityRepository, RoomAmenityRepository roomAmenityRepository,
+                           PostRepository postRepository) {
         this.roomRepository = roomRepository;
         this.propertyRepository = propertyRepository;
         this.amenityRepository = amenityRepository;
         this.roomAmenityRepository = roomAmenityRepository;
+        this.postRepository = postRepository;
     }
     @Override
     public List<RoomResponse> searchRooms(String district, String ward, String street, Long minPrice, Long maxPrice, String status, String type, List<Long> amenityIds) {
@@ -297,6 +301,12 @@ public class RoomServiceImpl implements RoomService {
         // Chỉ đánh dấu mốc thời gian xóa chứ không gọi lệnh delete của repository
         room.setDeletedAt(java.time.LocalDateTime.now());
         roomRepository.save(room);
+
+        // Hide corresponding post if exists
+        postRepository.findByRoomId(roomId).ifPresent(post -> {
+            post.setStatus("hidden");
+            postRepository.save(post);
+        });
     }
 
     @Override
@@ -315,6 +325,12 @@ public class RoomServiceImpl implements RoomService {
             room.setDeletedAt(java.time.LocalDateTime.now());
             roomRepository.save(room);
             roomRepository.flush();
+
+            // Hide corresponding post if exists
+            postRepository.findByRoomId(room.getRoomId()).ifPresent(post -> {
+                post.setStatus("hidden");
+                postRepository.save(post);
+            });
         }
     }
 

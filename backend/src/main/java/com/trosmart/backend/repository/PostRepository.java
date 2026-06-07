@@ -14,7 +14,28 @@ import java.util.Optional;
 public interface PostRepository extends JpaRepository<Post, Long> {
 
     // Tìm các bài đăng đang hoạt động công khai
-    List<Post> findByStatus(String status);
+    @Query("""
+        SELECT p FROM Post p
+        JOIN Room r ON p.roomId = r.roomId
+        JOIN Property pr ON r.property.propertyId = pr.propertyId
+        JOIN User u ON pr.ownerId = u.userId
+        WHERE p.status = :status
+          AND r.deletedAt IS NULL
+          AND pr.deletedAt IS NULL
+          AND u.deletedAt IS NULL
+    """)
+    List<Post> findByStatus(@Param("status") String status);
+
+    @Query("""
+        SELECT p FROM Post p
+        JOIN Room r ON p.roomId = r.roomId
+        JOIN Property pr ON r.property.propertyId = pr.propertyId
+        JOIN User u ON pr.ownerId = u.userId
+        WHERE r.deletedAt IS NULL
+          AND pr.deletedAt IS NULL
+          AND u.deletedAt IS NULL
+    """)
+    List<Post> findAllActivePosts();
 
     Optional<Post> findByRoomId(Long roomId);
 
