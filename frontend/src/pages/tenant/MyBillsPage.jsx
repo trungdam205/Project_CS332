@@ -409,6 +409,22 @@ export default function MyBillsPage() {
                   </div>
                   <span className="font-semibold text-surface-900">{formatCurrency(selectedBill.amenityBill)}</span>
                 </div>
+
+                {/* Deposit — chỉ hiển thị khi có tiền cọc (tháng đầu tiên) */}
+                {Number(selectedBill.depositAmount) > 0 && (
+                  <div className="flex justify-between items-center text-sm py-2 bg-amber-50 px-3 rounded-xl border border-amber-100">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-1.5 bg-amber-100 text-amber-600 rounded-lg">
+                        <DollarSign size={16} />
+                      </div>
+                      <div>
+                        <p className="font-medium text-amber-800">Tiền đặt cọc</p>
+                        <p className="text-xs text-amber-500">Thu một lần vào tháng đầu tiên của hợp đồng</p>
+                      </div>
+                    </div>
+                    <span className="font-semibold text-amber-700">{formatCurrency(selectedBill.depositAmount)}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -467,6 +483,7 @@ export default function MyBillsPage() {
                     `- Tiền điện (${selectedBill.elecCurrent - selectedBill.elecPrevious} kWh): ${formatCurrency(selectedBill.elecBill)}\n` +
                     `- Tiền nước (${selectedBill.waterCurrent - selectedBill.waterPrevious} m³): ${formatCurrency(selectedBill.waterBill)}\n` +
                     `- Dịch vụ & Tiện ích: ${formatCurrency(selectedBill.amenityBill)}\n` +
+                    (Number(selectedBill.depositAmount) > 0 ? `- Tiền đặt cọc: ${formatCurrency(selectedBill.depositAmount)}\n` : '') +
                     `======================================\n` +
                     `TỔNG CỘNG: ${formatCurrency(selectedBill.totalAmount)}\n` +
                     `- Trạng thái: ${getStatusBadge(selectedBill.status).label}`
