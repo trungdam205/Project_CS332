@@ -18,16 +18,12 @@ import {
   DoorOpen,
   X,
 } from 'lucide-react'
-import { Doughnut } from 'react-chartjs-2'
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
 import { useAuth } from '../../context/AuthContext'
 import { propertyApi } from '../../api/propertyApi'
 import { roomApi } from '../../api/roomApi'
 import { billApi } from '../../api/billApi'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { formatCurrency } from '../../utils/formatCurrency'
-
-ChartJS.register(ArcElement, Tooltip, Legend)
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const CURRENT_YEAR = new Date().getFullYear()
@@ -50,6 +46,7 @@ export default function BillsPage() {
   const [elecCurrent, setElecCurrent] = useState('')
   const [waterPrevious, setWaterPrevious] = useState('')
   const [waterCurrent, setWaterCurrent] = useState('')
+  const [elecTotalCost, setElecTotalCost] = useState('')
   const [fetchingLatest, setFetchingLatest] = useState(false)
 
   // Room bills history (for form section)
@@ -72,10 +69,6 @@ export default function BillsPage() {
   const [historyBills, setHistoryBills] = useState([])
   const [historyLoadingBills, setHistoryLoadingBills] = useState(false)
 
-  // === Bill Stats (donut charts) ===
-  const [billStats, setBillStats] = useState(null)
-  const [loadingStats, setLoadingStats] = useState(false)
-  const [statsModal, setStatsModal] = useState(null) // 'unbilled' | 'unapproved' | null
 
   // === Edit & Delete Bill States ===
   const [editBillObj, setEditBillObj] = useState(null)
@@ -148,61 +141,11 @@ export default function BillsPage() {
       setElecCurrent('')
       setWaterPrevious('')
       setWaterCurrent('')
+      setElecTotalCost('')
       setRoomBills([])
     }
   }, [selectedRoomId])
 
-  // Fetch stats when property / month / year changes
-  useEffect(() => {
-    if (selectedPropertyId && month && year) {
-      fetchBillStats(selectedPropertyId, month, year)
-    } else {
-      setBillStats(null)
-    }
-  }, [selectedPropertyId, month, year])
-
-  const fetchBillStats = async (propertyId, m, y) => {
-    try {
-      setLoadingStats(true)
-      // Get all rooms
-      const rRes = await roomApi.getByProperty(propertyId)
-      const rawRooms = rRes.data?.data !== undefined ? rRes.data.data : rRes.data
-      const allRooms = (Array.isArray(rawRooms) ? rawRooms : []).filter(
-        room => room.status?.toLowerCase() === 'unavailable'
-      )
-      if (allRooms.length === 0) { setBillStats({ allRooms: [], withBill: [], withoutBill: [], approved: [], unapproved: [] }); return }
-      // Fetch bills for each room in parallel
-      const results = await Promise.allSettled(
-        allRooms.map(room => billApi.getBillsForRoom(room.roomId))
-      )
-      const withBill = [], withoutBill = [], approved = [], unapproved = []
-      allRooms.forEach((room, i) => {
-        const r = results[i]
-        let bills = []
-        if (r.status === 'fulfilled') {
-          const list = r.value.data?.data || r.value.data
-          bills = Array.isArray(list) ? list : []
-        }
-        const monthBill = bills.find(b => b.billingMonth === Number(m) && b.billingYear === Number(y))
-        if (monthBill) {
-          withBill.push({ ...room, bill: monthBill })
-          if (monthBill.status?.toLowerCase() === 'paid') {
-            approved.push({ ...room, bill: monthBill })
-          } else {
-            unapproved.push({ ...room, bill: monthBill })
-          }
-        } else {
-          withoutBill.push(room)
-          unapproved.push(room)
-        }
-      })
-      setBillStats({ allRooms, withBill, withoutBill, approved, unapproved })
-    } catch (err) {
-      console.error('fetchBillStats error', err)
-    } finally {
-      setLoadingStats(false)
-    }
-  }
 
   // === History Section Effects & Handlers ===
   useEffect(() => {
@@ -312,7 +255,8 @@ export default function BillsPage() {
         elecCurrent !== '' ? Number(elecCurrent) : null,
         waterCurrent !== '' ? Number(waterCurrent) : null,
         elecPrevious !== '' ? Number(elecPrevious) : null,
-        waterPrevious !== '' ? Number(waterPrevious) : null
+        waterPrevious !== '' ? Number(waterPrevious) : null,
+        elecTotalCost !== '' ? Number(elecTotalCost) : null
       )
       
       setGeneratedBill(res.data?.data || res.data)
@@ -335,6 +279,7 @@ export default function BillsPage() {
     setError('')
     setElecCurrent('')
     setWaterCurrent('')
+    setElecTotalCost('')
   }
 
   const handleDeleteBill = async (billId) => {
@@ -411,58 +356,6 @@ export default function BillsPage() {
   }
 
   // ---- Donut Chart (Chart.js style matching Dashboard) ----
-  const DonutChart = ({ value, total, label, sublabel, onClickRemaining }) => {
-    const remaining = total - value
-    const chartData = {
-      labels: [`Đã ${sublabel}`, `Chưa ${sublabel}`],
-      datasets: [{
-        data: total > 0 ? [value, remaining] : [0, 1],
-        backgroundColor: ['#10b981', '#0a6fa2'],
-        hoverBackgroundColor: ['#059669', '#0e6496'],
-        borderWidth: 0,
-        spacing: 4,
-      }],
-    }
-    const chartOptions = {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '65%',
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: {
-            usePointStyle: true,
-            pointStyle: 'circle',
-            padding: 16,
-            font: { size: 12 },
-            color: '#334155',
-          },
-        },
-        tooltip: {
-          backgroundColor: '#1e293b',
-          padding: 10,
-          cornerRadius: 8,
-        },
-      },
-    }
-    return (
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-52 w-full relative">
-          <Doughnut data={chartData} options={chartOptions} />
-        </div>
-        <p className="text-sm font-semibold text-surface-800 text-center leading-snug">{label}</p>
-        {/* Clickable remaining count */}
-        {remaining > 0 && (
-          <button
-            onClick={onClickRemaining}
-            className="text-xs text-blue-600 underline underline-offset-2 hover:text-blue-800 transition-colors font-medium"
-          >
-            Xem {remaining} phòng chưa {sublabel} →
-          </button>
-        )}
-      </div>
-    )
-  }
 
   if (loading) {
     return (
@@ -484,99 +377,6 @@ export default function BillsPage() {
           Tạo hóa đơn tiền phòng, điện, nước và dịch vụ hàng tháng từ chỉ số ghi nhận trước đó.
         </p>
       </div>
-
-      {/* ===== BILL STATS DONUT CHARTS ===== */}
-      {selectedPropertyId && !generatedBill && (
-        <div className="mb-6 print:hidden">
-          <div className="bg-white border border-surface-200 rounded-3xl p-6 shadow-lg shadow-surface-100/40">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-surface-400">Thống kê tháng {month}/{year}</p>
-                <p className="text-sm font-medium text-surface-700 mt-0.5">{properties.find(p => String(p.propertyId) === String(selectedPropertyId))?.name}</p>
-              </div>
-              {loadingStats && (
-                <div className="w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
-              )}
-            </div>
-
-            {!loadingStats && billStats ? (
-              <div className="grid grid-cols-2 gap-6">
-                {/* Chart 1: Đã tạo hóa đơn */}
-                <div className="flex justify-center">
-                  <DonutChart
-                    value={billStats.withBill.length}
-                    total={billStats.allRooms.length}
-                    label="Số phòng đã tạo hóa đơn"
-                    sublabel="tạo"
-                    onClickRemaining={() => setStatsModal('unbilled')}
-                  />
-                </div>
-                {/* Chart 2: Đã duyệt hóa đơn */}
-                <div className="flex justify-center">
-                  <DonutChart
-                    value={billStats.approved.length}
-                    total={billStats.allRooms.length}
-                    label="Số phòng đã duyệt hóa đơn"
-                    sublabel="duyệt"
-                    onClickRemaining={() => setStatsModal('unapproved')}
-                  />
-                </div>
-              </div>
-            ) : !loadingStats && (
-              <p className="text-sm text-surface-400 text-center py-4">Chọn khu trọ để xem thống kê.</p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Stats Modal - show rooms */}
-      {statsModal && billStats && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-          onClick={() => setStatsModal(null)}
-        >
-          <div
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-4 p-6"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <h3 className="text-base font-bold text-surface-900">
-                  {statsModal === 'unbilled' ? 'Phòng chưa tạo hóa đơn:' : 'Phòng chưa duyệt hóa đơn:'}
-                </h3>
-                <span className="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-2 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-                  {statsModal === 'unbilled' ? billStats.withoutBill.length : billStats.unapproved.length}
-                </span>
-              </div>
-              <button onClick={() => setStatsModal(null)} className="p-1.5 text-surface-400 hover:text-surface-600 hover:bg-surface-100 rounded-lg transition-colors">
-                <X size={18} />
-              </button>
-            </div>
-            <p className="text-xs text-surface-500 mb-4">Tháng {month}/{year} — {properties.find(p => String(p.propertyId) === String(selectedPropertyId))?.name}</p>
-            {(statsModal === 'unbilled' ? billStats.withoutBill : billStats.unapproved).length === 0 ? (
-              <div className="text-center py-6 text-surface-400 text-sm bg-surface-50 rounded-2xl">
-                🎉 Tất cả các phòng đều đã {statsModal === 'unbilled' ? 'tạo' : 'duyệt'} hóa đơn!
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {(statsModal === 'unbilled' ? billStats.withoutBill : billStats.unapproved).map(room => (
-                  <div key={room.roomId} className="flex items-center justify-between px-3.5 py-2.5 bg-surface-50 border border-surface-200 rounded-xl">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg"><DoorOpen size={14} /></div>
-                      <div>
-                        <p className="text-sm font-semibold text-surface-800">Phòng {room.roomNumber}</p>
-                        {room.bill && (
-                          <p className="text-xs text-surface-400">{getStatusBadge(room.bill.status).label}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {generatedBill ? (
         /* BILL RECEIPT DISPLAY */
@@ -619,31 +419,57 @@ export default function BillsPage() {
                 </div>
 
                 {/* Elec bill */}
-                <div className="flex justify-between items-center text-sm py-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-warning-50 text-warning-600 rounded-lg">
+                <div className="flex justify-between items-start text-sm py-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-1.5 bg-warning-50 text-warning-600 rounded-lg mt-0.5">
                       <Zap size={16} />
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền điện</p>
-                      <p className="text-xs text-surface-400">Tính theo chỉ số điện năng tiêu thụ</p>
+                      {rooms.find(r => r.roomId === Number(generatedBill.roomId))?.elecKind === 'elec_normal' ? (
+                        <p className="text-xs text-surface-400">Tính theo giá điện sinh hoạt (hóa đơn EVN)</p>
+                      ) : generatedBill.elecPrevious != null && generatedBill.elecCurrent != null ? (
+                        <p className="text-xs text-surface-400">
+                          Chỉ số: {Number(generatedBill.elecPrevious)} → {Number(generatedBill.elecCurrent)}
+                          {' '}({(Number(generatedBill.elecCurrent) - Number(generatedBill.elecPrevious)).toFixed(1)} kWh)
+                          {(generatedBill.elecPriceKwh != null && Number(generatedBill.elecPriceKwh) > 0)
+                            ? ` × ${formatCurrency(generatedBill.elecPriceKwh)}/kWh`
+                            : (generatedBill.elecAmount != null && Number(generatedBill.elecAmount) > 0)
+                              ? ` × ${formatCurrency(generatedBill.elecAmount)}/kWh`
+                              : ' × giá sinh hoạt'}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-surface-400">Tính theo chỉ số điện năng tiêu thụ</p>
+                      )}
                     </div>
                   </div>
-                  <span className="font-semibold text-surface-900">{formatCurrency(generatedBill.elecBill)}</span>
+                  <span className="font-semibold text-surface-900 shrink-0 ml-4">{formatCurrency(generatedBill.elecBill)}</span>
                 </div>
 
                 {/* Water bill */}
-                <div className="flex justify-between items-center text-sm py-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                <div className="flex justify-between items-start text-sm py-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg mt-0.5">
                       <Droplets size={16} />
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền nước</p>
-                      <p className="text-xs text-surface-400">Tính theo thể tích nước sạch tiêu thụ</p>
+                      {generatedBill.waterPrevious != null && generatedBill.waterCurrent != null ? (
+                        <p className="text-xs text-surface-400">
+                          Chỉ số: {Number(generatedBill.waterPrevious)} → {Number(generatedBill.waterCurrent)}
+                          {' '}({(Number(generatedBill.waterCurrent) - Number(generatedBill.waterPrevious)).toFixed(1)} m³)
+                          {(generatedBill.waterPriceM3 != null && Number(generatedBill.waterPriceM3) > 0)
+                            ? ` × ${formatCurrency(generatedBill.waterPriceM3)}/m³`
+                            : (generatedBill.waterAmount != null && Number(generatedBill.waterAmount) > 0)
+                              ? ` × ${formatCurrency(generatedBill.waterAmount)}/m³`
+                              : ''}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-surface-400">Tính theo thể tích nước sạch tiêu thụ</p>
+                      )}
                     </div>
                   </div>
-                  <span className="font-semibold text-surface-900">{formatCurrency(generatedBill.waterBill)}</span>
+                  <span className="font-semibold text-surface-900 shrink-0 ml-4">{formatCurrency(generatedBill.waterBill)}</span>
                 </div>
 
                 {/* Amenities bill */}
@@ -854,34 +680,52 @@ export default function BillsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* Electricity Readings */}
                     <div className="space-y-3">
-                      <h4 className="text-xs font-bold text-surface-500 uppercase tracking-wider">Điện năng (kWh)</h4>
-                      <div className="grid grid-cols-2 gap-3">
+                      <h4 className="text-xs font-bold text-surface-500 uppercase tracking-wider">
+                        Điện năng {rooms.find(r => r.roomId === Number(selectedRoomId))?.elecKind === 'elec_normal' ? '' : '(kWh)'}
+                      </h4>
+                      {rooms.find(r => r.roomId === Number(selectedRoomId))?.elecKind === 'elec_normal' ? (
                         <div>
-                          <label className="block text-xs font-medium text-surface-600 mb-1">Số cũ</label>
+                          <label className="block text-xs font-medium text-surface-600 mb-1">Giá điện sinh hoạt (VNĐ)</label>
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
-                            value={elecPrevious}
-                            onChange={(e) => setElecPrevious(e.target.value)}
+                            step="1000"
+                            value={elecTotalCost}
+                            onChange={(e) => setElecTotalCost(e.target.value)}
                             className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
-                            placeholder="0"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-surface-600 mb-1">Số mới</label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={elecCurrent}
-                            onChange={(e) => setElecCurrent(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
-                            placeholder="0"
+                            placeholder="VD: 500000"
                             required
                           />
                         </div>
-                      </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-surface-600 mb-1">Số cũ</label>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={elecPrevious}
+                              onChange={(e) => setElecPrevious(e.target.value)}
+                              className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                              placeholder="0"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-surface-600 mb-1">Số mới</label>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={elecCurrent}
+                              onChange={(e) => setElecCurrent(e.target.value)}
+                              className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                              placeholder="0"
+                              required
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Water Readings */}

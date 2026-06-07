@@ -1,5 +1,6 @@
 package com.trosmart.backend.controller;
 
+import com.trosmart.backend.dto.response.BillResponse;
 import com.trosmart.backend.entity.MonthlyBill;
 import com.trosmart.backend.entity.Record;
 import com.trosmart.backend.service.BillService;
@@ -18,22 +19,24 @@ public class BillController {
 
     // URL: POST http://localhost:8080/api/bills/generate-from-record?roomId=2&month=5&year=2026
     @PostMapping("/generate-from-record")
-    public ResponseEntity<MonthlyBill> generateBillFromRecord(
+    public ResponseEntity<BillResponse> generateBillFromRecord(
             @RequestParam Long roomId,
             @RequestParam Integer month,
             @RequestParam Integer year,
             @RequestParam(required = false) BigDecimal elecCurrent,
             @RequestParam(required = false) BigDecimal waterCurrent,
             @RequestParam(required = false) BigDecimal elecPrevious,
-            @RequestParam(required = false) BigDecimal waterPrevious) {
+            @RequestParam(required = false) BigDecimal waterPrevious,
+            @RequestParam(required = false) BigDecimal elecTotalCost) {
         try {
-            MonthlyBill bill = billService.generateBillFromRecord(roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious);
-            return ResponseEntity.ok(bill);
+            MonthlyBill bill = billService.generateBillFromRecord(roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious, elecTotalCost);
+            BillResponse response = billService.getBillById(bill.getBillId());
+            return ResponseEntity.ok(response);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            // Concurrency fallback: if a unique key violation happens, try to retrieve the already created bill
             java.util.Optional<MonthlyBill> existingBill = billService.findExistingBill(roomId, month, year);
             if (existingBill.isPresent()) {
-                return ResponseEntity.ok(existingBill.get());
+                BillResponse response = billService.getBillById(existingBill.get().getBillId());
+                return ResponseEntity.ok(response);
             }
             throw e;
         }

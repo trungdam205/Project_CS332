@@ -35,6 +35,10 @@ public class BillResponse {
     private BigDecimal waterCurrent;
     private BigDecimal elecAmount;
     private BigDecimal waterAmount;
+
+    // Unit prices for display
+    private BigDecimal elecPriceKwh;
+    private BigDecimal waterPriceM3;
     
     // Room number info
     private String roomNumber;

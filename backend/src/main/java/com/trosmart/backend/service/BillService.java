@@ -32,8 +32,9 @@ public class BillService {
 
     @Transactional
     public MonthlyBill generateBillFromRecord(Long roomId, Integer month, Integer year,
-                                               BigDecimal elecCurrent, BigDecimal waterCurrent,
-                                               BigDecimal elecPrevious, BigDecimal waterPrevious) {
+                                              BigDecimal elecCurrent, BigDecimal waterCurrent,
+                                              BigDecimal elecPrevious, BigDecimal waterPrevious,
+                                              BigDecimal elecTotalCost) {
         // 1. Tìm hoặc tự động khởi tạo bản ghi số điện nước
         java.util.Optional<Record> recordOpt = recordRepository.findByRoomIdAndBillingMonthAndBillingYear(roomId, month, year);
         Record record;
@@ -113,18 +114,21 @@ public class BillService {
         }
 
         // 2. TÍNH LƯỢNG TIÊU THỤ
-        BigDecimal elecUsage = record.getElecCurrent().subtract(record.getElecPrevious());
-        BigDecimal waterUsage = record.getWaterCurrent().subtract(record.getWaterPrevious());
-
-        if (elecUsage.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RuntimeException("Chỉ số điện mới không được nhỏ hơn chỉ số điện cũ!");
+        BigDecimal elecUsage = BigDecimal.ZERO;
+        if (elecTotalCost == null) {
+            elecUsage = record.getElecCurrent().subtract(record.getElecPrevious());
+            if (elecUsage.compareTo(BigDecimal.ZERO) < 0) {
+                throw new RuntimeException("Chỉ số điện mới không được nhỏ hơn chỉ số điện cũ!");
+            }
         }
+        
+        BigDecimal waterUsage = record.getWaterCurrent().subtract(record.getWaterPrevious());
         if (waterUsage.compareTo(BigDecimal.ZERO) < 0) {
             throw new RuntimeException("Chỉ số nước mới không được nhỏ hơn chỉ số nước cũ!");
         }
 
         // 3. LOGIC TÍNH TIỀN ĐIỆN (Đã sửa lỗi gán nhầm appliedNormalPrice)
-        BigDecimal elecBill = record.getElecAmount().multiply(elecUsage);
+        BigDecimal elecBill = elecTotalCost != null ? elecTotalCost : record.getElecAmount().multiply(elecUsage);
 
         // 4. LOGIC TÍNH TIỀN NƯỚC
         BigDecimal waterBill = record.getWaterAmount().multiply(waterUsage);
@@ -255,9 +259,13 @@ public class BillService {
             if (recordOpt.isPresent()) {
                 Record record = recordOpt.get();
                 String roomNum = "";
+                BigDecimal elecPriceKwh = null;
+                BigDecimal waterPriceM3 = null;
                 java.util.Optional<Room> roomOpt = roomRepository.findById(record.getRoomId());
                 if (roomOpt.isPresent()) {
                     roomNum = roomOpt.get().getRoomNumber();
+                    elecPriceKwh = roomOpt.get().getElecPriceKwh();
+                    waterPriceM3 = roomOpt.get().getWaterPriceM3();
                 }
 
                 Long ownerId = null;
@@ -290,6 +298,8 @@ public class BillService {
                         .waterCurrent(record.getWaterCurrent())
                         .elecAmount(record.getElecAmount())
                         .waterAmount(record.getWaterAmount())
+                        .elecPriceKwh(elecPriceKwh)
+                        .waterPriceM3(waterPriceM3)
                         .roomNumber(roomNum)
                         .roomId(record.getRoomId())
                         .ownerId(ownerId)

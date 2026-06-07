@@ -2,9 +2,9 @@ import api from './axiosInstance'
 
 export const billApi = {
   // Tạo hóa đơn từ bản ghi chỉ số điện/nước
-  generateFromRecord: (roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious) =>
+  generateFromRecord: (roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious, elecTotalCost) =>
     api.post('/api/bills/generate-from-record', null, {
-      params: { roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious },
+      params: { roomId, month, year, elecCurrent, waterCurrent, elecPrevious, waterPrevious, elecTotalCost },
     }),
 
   // Lấy bản ghi chỉ số điện nước mới nhất

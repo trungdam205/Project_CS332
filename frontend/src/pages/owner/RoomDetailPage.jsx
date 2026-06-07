@@ -88,6 +88,30 @@ export default function RoomDetailPage() {
   // Terminate contract state
   const [showTerminateConfirm, setShowTerminateConfirm] = useState(false)
 
+  // Bulk delete amenities
+  const [selectedAmenityIds, setSelectedAmenityIds] = useState([])
+
+  const toggleAmenitySelect = (amenityId) => {
+    setSelectedAmenityIds(prev => 
+      prev.includes(amenityId) ? prev.filter(id => id !== amenityId) : [...prev, amenityId]
+    )
+  }
+
+  const handleBulkDeleteAmenities = async () => {
+    if (!window.confirm(`Bạn có chắc muốn xóa ${selectedAmenityIds.length} tiện ích đã chọn khỏi phòng này không?`)) return
+    try {
+      for (const aId of selectedAmenityIds) {
+        await roomApi.removeAmenity(id, aId)
+      }
+      setSelectedAmenityIds([])
+      fetchRoom()
+    } catch (err) {
+      console.error(err)
+      alert('Có lỗi xảy ra khi xóa tiện ích. Vui lòng thử lại.')
+      fetchRoom()
+    }
+  }
+
   useEffect(() => {
     fetchRoom()
     fetchAllAmenities()
@@ -264,8 +288,9 @@ export default function RoomDetailPage() {
   const statusInfo = STATUS_MAP[room.status] || STATUS_MAP.available
 
   return (
-    <div className="animate-fade-in space-y-6 p-6">
-      {/* Back + Header */}
+    <>
+      <div className="animate-fade-in space-y-6 p-6">
+        {/* Back + Header */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate('/owner/rooms')}
@@ -541,13 +566,24 @@ export default function RoomDetailPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setRemoveTarget(amenity.amenityId)}
-                  className="p-1.5 rounded-lg text-surface-300 hover:text-danger-500 hover:bg-danger-50 transition-colors"
-                  title="Xóa tiện ích"
-                >
-                  <Trash2 size={15} />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setRemoveTarget(amenity.amenityId)}
+                    className="p-1.5 rounded-lg text-surface-400 hover:text-danger-500 hover:bg-danger-50 transition-colors"
+                    title="Xóa tiện ích"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                  <div className="w-px h-4 bg-surface-200 mx-0.5"></div>
+                  <div className="p-1.5 flex items-center justify-center cursor-pointer" onClick={e => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedAmenityIds.includes(amenity.amenityId)}
+                      onChange={() => toggleAmenitySelect(amenity.amenityId)}
+                      className="w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -793,7 +829,21 @@ export default function RoomDetailPage() {
           </form>
         </Modal>
       )}
-    </div>
+      </div>
+
+      {/* FLOATING BULK DELETE BUTTON */}
+      {selectedAmenityIds.length > 1 && (
+        <div className="fixed bottom-8 left-8 z-[99]">
+          <button
+            onClick={handleBulkDeleteAmenities}
+            className="flex items-center gap-2 px-5 py-2.5 bg-danger-600 hover:bg-danger-700 text-white text-sm font-semibold rounded-full shadow-2xl hover:shadow-danger-500/30 transition-all border border-danger-500 animate-scale-in"
+          >
+            <Trash2 size={18} />
+            Xóa {selectedAmenityIds.length} tiện ích đã chọn
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
