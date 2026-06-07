@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/trosmart?allowPublicKeyRetrieval=true&useSSL=false
     username: root
-    password: 123456
+    password: Duong2005@
   jpa:
     hibernate:
       ddl-auto: update

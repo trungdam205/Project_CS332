@@ -4,6 +4,7 @@ import { postApi } from '../../api/postApi'
 import { roomApi } from '../../api/roomApi'
 import { propertyApi } from '../../api/propertyApi'
 import { chatApi } from '../../api/chatApi'
+import { amenityApi } from '../../api/amenityApi'
 import { getAssetUrl } from '../../api/axiosInstance'
 import { useAuth } from '../../context/AuthContext'
 import { useFavorites } from '../../context/FavoritesContext'
@@ -23,6 +24,24 @@ const PRICE_RANGES = [
   { label: "3 – 7 triệu", min: 3000000, max: 7000000 },
   { label: "Trên 7 triệu", min: 7000000, max: Infinity },
 ]
+
+const getAmenityEmoji = (iconName) => {
+  const emojis = {
+    ac_unit: '❄️',
+    hot_tub: '🚿',
+    kitchen: '🧊',
+    local_laundry_service: '🧺',
+    wifi: '📶',
+    two_wheeler: '🛵',
+    directions_car: '🚗',
+    balcony: '🌅',
+    security: '🛡️',
+    videocam: '📹',
+    elevator: '🛗',
+    stairs: '🪜'
+  }
+  return emojis[iconName] || '🏠'
+}
 
 // Local in-memory caching to avoid N+1 duplicate database requests for property details
 const propertyCache = {}
@@ -102,6 +121,10 @@ export default function TenantHomePage() {
   const [page, setPage] = useState(1)
   const PER_PAGE = 5
 
+  // Amenity filter state
+  const [allAmenities, setAllAmenities] = useState([])
+  const [selectedAmenities, setSelectedAmenities] = useState([])
+
   // Toast state
   const [favToast, setFavToast] = useState(null) // { type: 'success'|'warn'|'remove', msg }
 
@@ -134,7 +157,18 @@ export default function TenantHomePage() {
 
   useEffect(() => {
     fetchActivePosts()
+    fetchAmenities()
   }, [])
+
+  const fetchAmenities = async () => {
+    try {
+      const res = await amenityApi.getAll()
+      const data = res.data?.data ?? res.data
+      setAllAmenities(Array.isArray(data) ? data : [])
+    } catch (err) {
+      console.error('Failed to load amenities:', err)
+    }
+  }
 
   const fetchActivePosts = async () => {
     setLoading(true)
@@ -192,6 +226,14 @@ export default function TenantHomePage() {
     setPage(1)
   }
 
+  // Toggle amenity checkbox
+  const toggleAmenity = (id) => {
+    setSelectedAmenities((prev) =>
+      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]
+    )
+    setPage(1)
+  }
+
   // Clear all filters
   const clearFilters = () => {
     setCheckedRanges([])
@@ -200,6 +242,7 @@ export default function TenantHomePage() {
     setBedroomFilter(0)
     setSearch('')
     setSortBy('default')
+    setSelectedAmenities([])
     setPage(1)
   }
 
@@ -314,6 +357,13 @@ export default function TenantHomePage() {
       } else {
         if (roomBeds !== bedroomFilter) return false
       }
+    }
+
+    // 5. Amenities – room must have ALL selected amenities
+    if (selectedAmenities.length > 0) {
+      const roomAmenityIds = (room.amenities || []).map((a) => a.amenityId)
+      const hasAll = selectedAmenities.every((id) => roomAmenityIds.includes(id))
+      if (!hasAll) return false
     }
 
     return true
@@ -467,7 +517,31 @@ export default function TenantHomePage() {
             </select>
           </div>
 
-          {(checkedRanges.length > 0 || priceFrom || priceTo || bedroomFilter > 0 || search || sortBy !== 'default') && (
+          {/* Amenity Filter Checkboxes */}
+          {allAmenities.length > 0 && (
+            <div className="border-t border-surface-100 py-4">
+              <p className="text-xs font-bold text-surface-400 uppercase tracking-wider mb-3">Tiện ích</p>
+              <div className="space-y-2">
+                {allAmenities.map((amenity) => (
+                  <label
+                    key={amenity.amenityId}
+                    className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-surface-600 hover:text-primary-600 transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedAmenities.includes(amenity.amenityId)}
+                      onChange={() => toggleAmenity(amenity.amenityId)}
+                      className="accent-primary-500 w-3.5 h-3.5 rounded shrink-0"
+                    />
+                    <AmenityIcon iconName={amenity.icon} size={13} showBg={false} />
+                    <span className="truncate">{amenity.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(checkedRanges.length > 0 || priceFrom || priceTo || bedroomFilter > 0 || search || sortBy !== 'default' || selectedAmenities.length > 0) && (
             <button
               onClick={clearFilters}
               className="w-full mt-2 py-2 text-xs font-bold text-primary-600 hover:text-white border border-primary-600 hover:bg-primary-600 rounded-xl transition-all cursor-pointer"
