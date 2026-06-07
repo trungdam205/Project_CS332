@@ -31,6 +31,16 @@ export const billApi = {
   getById: (billId) =>
     api.get(`/api/bills/${billId}`),
 
+  // Xóa hóa đơn
+  deleteBill: (billId) =>
+    api.delete(`/api/bills/${billId}`),
+
+  // Chỉnh sửa hóa đơn
+  editBill: (billId, elecCurrent, waterCurrent, elecPrevious, waterPrevious) =>
+    api.put(`/api/bills/${billId}/edit`, null, {
+      params: { elecCurrent, waterCurrent, elecPrevious, waterPrevious },
+    }),
+
   // Upload ảnh minh chứng chuyển khoản (multipart/form-data)
   uploadProof: (file) => {
     const formData = new FormData()

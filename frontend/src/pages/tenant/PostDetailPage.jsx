@@ -20,7 +20,7 @@ import AmenityIcon from '../../components/ui/AmenityIcon'
 export default function PostDetailPage() {
   const { postId } = useParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, setUser, isOwner } = useAuth()
 
   const [post, setPost] = useState(null)
   const [room, setRoom] = useState(null)
@@ -287,11 +287,20 @@ export default function PostDetailPage() {
         }
       })
     } catch (err) {
-      alert(err.response?.data?.message || 'Không thể tạo cuộc trò chuyện.')
+      const errorMsg = err.response?.data?.message || '';
+      if (err.response?.status === 401 || err.response?.status === 403 || errorMsg.includes('Token') || errorMsg.includes('hết hạn')) {
+        localStorage.clear()
+        setUser(null)
+        setIsAuthModalOpen(true)
+      } else {
+        alert(errorMsg || 'Không thể tạo cuộc trò chuyện.')
+      }
     } finally {
       setChatLoading(false)
     }
   }
+
+  const isMyPost = isOwner && ownerId === user?.userId
 
   const sortedImages = post?.images?.length
     ? [...post.images].sort((a, b) => a.sortOrder - b.sortOrder)
@@ -314,10 +323,10 @@ export default function PostDetailPage() {
         <div className="p-6 bg-danger-50 border border-danger-200 rounded-2xl">
           <p className="text-danger-600 font-medium mb-3">{error}</p>
           <button
-            onClick={() => navigate('/tenant')}
-            className="flex items-center gap-2 mx-auto text-sm text-primary-600 hover:text-primary-700"
+            onClick={() => navigate(isOwner ? '/owner/market' : '/tenant')}
+            className="flex items-center gap-2 mx-auto text-sm text-primary-600 hover:text-primary-700 cursor-pointer"
           >
-            <ArrowLeft size={16} /> Quay lại tìm kiếm
+            <ArrowLeft size={16} /> Quay lại {isOwner ? 'thị trường' : 'tìm kiếm'}
           </button>
         </div>
       </div>
@@ -330,10 +339,10 @@ export default function PostDetailPage() {
     <div className="animate-fade-in max-w-5xl mx-auto">
       {/* Back button */}
       <button
-        onClick={() => navigate('/tenant')}
-        className="flex items-center gap-2 text-sm text-surface-500 hover:text-primary-600 mb-5 transition-colors"
+        onClick={() => navigate(isOwner ? '/owner/market' : '/tenant')}
+        className="flex items-center gap-2 text-sm text-surface-500 hover:text-primary-600 mb-5 transition-colors cursor-pointer"
       >
-        <ArrowLeft size={18} /> Quay lại tìm kiếm
+        <ArrowLeft size={18} /> Quay lại {isOwner ? 'thị trường' : 'tìm kiếm'}
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -522,39 +531,57 @@ export default function PostDetailPage() {
                 </div>
               )}
 
-              {/* Chat button */}
-              <button
-                onClick={handleChat}
-                disabled={chatLoading}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:ring-4 focus:ring-primary-200 disabled:opacity-60 transition-all"
-              >
-                {chatLoading ? (
-                  <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <MessageCircle size={18} />
-                    Nhắn tin cho chủ nhà
-                  </>
-                )}
-              </button>
+              {/* Chat / Action button */}
+              {isMyPost ? (
+                <button
+                  onClick={() => navigate('/owner/posts')}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-indigo-800 focus:ring-4 focus:ring-indigo-200 transition-all cursor-pointer shadow-sm"
+                >
+                  Quản lý tin đăng
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleChat()}
+                  disabled={chatLoading}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:ring-4 focus:ring-primary-200 disabled:opacity-60 transition-all cursor-pointer shadow-sm"
+                >
+                  {chatLoading ? (
+                    <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <MessageCircle size={18} />
+                      {isOwner ? 'Liên hệ khảo sát' : 'Nhắn tin cho chủ nhà'}
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-surface-200 p-6">
-              <p className="text-sm text-surface-500">Thông tin phòng không khả dụng.</p>
-              <button
-                onClick={handleChat}
-                disabled={chatLoading}
-                className="w-full mt-4 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 disabled:opacity-60 transition-all"
-              >
-                {chatLoading ? (
-                  <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <MessageCircle size={18} />
-                    Nhắn tin cho chủ nhà
-                  </>
-                )}
-              </button>
+              <p className="text-sm text-surface-500 mb-4">Thông tin phòng không khả dụng.</p>
+              {isMyPost ? (
+                <button
+                  onClick={() => navigate('/owner/posts')}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-indigo-800 focus:ring-4 focus:ring-indigo-200 transition-all cursor-pointer shadow-sm"
+                >
+                  Quản lý tin đăng
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleChat()}
+                  disabled={chatLoading}
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold rounded-xl hover:from-primary-700 hover:to-primary-800 disabled:opacity-60 transition-all cursor-pointer shadow-sm"
+                >
+                  {chatLoading ? (
+                    <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <MessageCircle size={18} />
+                      {isOwner ? 'Liên hệ khảo sát' : 'Nhắn tin cho chủ nhà'}
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -658,6 +685,7 @@ export default function PostDetailPage() {
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onSuccess={(loggedInUser) => {
+          setIsAuthModalOpen(false)
           handleChat(loggedInUser)
         }}
       />

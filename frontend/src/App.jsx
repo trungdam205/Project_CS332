@@ -13,6 +13,7 @@ import RoomDetailPage from './pages/owner/RoomDetailPage'
 import PostsPage from './pages/owner/PostsPage'
 import OwnerContractsPage from './pages/owner/ContractsPage'
 import BillsPage from './pages/owner/BillsPage'
+import OwnerHomePage from './pages/owner/OwnerHomePage'
 import TenantHomePage from './pages/tenant/TenantHomePage'
 import PostDetailPage from './pages/tenant/PostDetailPage'
 import MyRoomPage from './pages/tenant/MyRoomPage'
@@ -56,6 +57,7 @@ export default function App() {
         {/* OWNER Routes */}
         <Route path="/owner/dashboard" element={<ProtectedRoute requiredRole="owner"><DashboardPage /></ProtectedRoute>} />
         <Route path="/owner/properties" element={<ProtectedRoute requiredRole="owner"><PropertiesPage /></ProtectedRoute>} />
+        <Route path="/owner/market" element={<ProtectedRoute requiredRole="owner"><OwnerHomePage /></ProtectedRoute>} />
         <Route path="/owner/rooms" element={<ProtectedRoute requiredRole="owner"><RoomsPage /></ProtectedRoute>} />
         <Route path="/owner/rooms/:roomId" element={<ProtectedRoute requiredRole="owner"><RoomDetailPage /></ProtectedRoute>} />
         <Route path="/owner/posts" element={<ProtectedRoute requiredRole="owner"><PostsPage /></ProtectedRoute>} />

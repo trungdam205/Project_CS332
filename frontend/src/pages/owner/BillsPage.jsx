@@ -77,6 +77,14 @@ export default function BillsPage() {
   const [loadingStats, setLoadingStats] = useState(false)
   const [statsModal, setStatsModal] = useState(null) // 'unbilled' | 'unapproved' | null
 
+  // === Edit & Delete Bill States ===
+  const [editBillObj, setEditBillObj] = useState(null)
+  const [editElecPrev, setEditElecPrev] = useState('')
+  const [editElecCur, setEditElecCur] = useState('')
+  const [editWaterPrev, setEditWaterPrev] = useState('')
+  const [editWaterCur, setEditWaterCur] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
+
   useEffect(() => {
     fetchProperties()
   }, [])
@@ -329,6 +337,62 @@ export default function BillsPage() {
     setWaterCurrent('')
   }
 
+  const handleDeleteBill = async (billId) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa hóa đơn này không? Mọi thông tin liên quan và số điện nước của tháng này sẽ bị xóa khỏi hệ thống.')) return
+    try {
+      setLoading(true)
+      await billApi.deleteBill(billId)
+      alert('Xóa hóa đơn thành công!')
+      if (selectedRoomId) {
+        fetchRoomBills(selectedRoomId)
+      }
+      if (historySelectedRoom) {
+        fetchHistoryBills(historySelectedRoom)
+      }
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể xóa hóa đơn.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleStartEdit = (bill) => {
+    setEditBillObj(bill)
+    setEditElecPrev(bill.elecPrevious !== undefined ? bill.elecPrevious : 0)
+    setEditElecCur(bill.elecCurrent !== undefined ? bill.elecCurrent : 0)
+    setEditWaterPrev(bill.waterPrevious !== undefined ? bill.waterPrevious : 0)
+    setEditWaterCur(bill.waterCurrent !== undefined ? bill.waterCurrent : 0)
+  }
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault()
+    if (!editBillObj) return
+    try {
+      setSavingEdit(true)
+      await billApi.editBill(
+        editBillObj.billId,
+        editElecCur !== '' ? Number(editElecCur) : null,
+        editWaterCur !== '' ? Number(editWaterCur) : null,
+        editElecPrev !== '' ? Number(editElecPrev) : null,
+        editWaterPrev !== '' ? Number(editWaterPrev) : null
+      )
+      alert('Chỉnh sửa hóa đơn thành công! Yêu cầu thanh toán mới đã được tạo và gửi cho khách trọ, hóa đơn cũ chuyển sang trạng thái "Đã hủy".')
+      setEditBillObj(null)
+      if (selectedRoomId) {
+        fetchRoomBills(selectedRoomId)
+      }
+      if (historySelectedRoom) {
+        fetchHistoryBills(historySelectedRoom)
+      }
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || 'Không thể chỉnh sửa hóa đơn.')
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   const getStatusBadge = (status) => {
     const key = status?.toLowerCase() || 'unpaid'
     const statusMap = {
@@ -337,6 +401,7 @@ export default function BillsPage() {
       pending_approval: { label: 'Chờ duyệt', bg: 'bg-warning-50 text-warning-600 border border-warning-100' },
       paid: { label: 'Đã thanh toán', bg: 'bg-accent-50 text-accent-700 border border-accent-100' },
       overdue: { label: 'Quá hạn', bg: 'bg-red-100 text-red-700 border border-red-200' },
+      cancelled: { label: 'Đã hủy', bg: 'bg-surface-100 text-surface-500 border border-surface-200' },
     }
     return statusMap[key] || { label: status, bg: 'bg-surface-50 text-surface-600' }
   }
@@ -920,6 +985,32 @@ export default function BillsPage() {
                           >
                             Chi tiết
                           </button>
+
+                          {/* Sửa hóa đơn */}
+                          <button
+                            onClick={() => handleStartEdit(b)}
+                            disabled={b.status?.toLowerCase() === 'paid'}
+                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                              b.status?.toLowerCase() === 'paid'
+                                ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
+                                : 'bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100'
+                            }`}
+                          >
+                            Sửa
+                          </button>
+
+                          {/* Xóa hóa đơn */}
+                          <button
+                            onClick={() => handleDeleteBill(b.billId)}
+                            disabled={b.status?.toLowerCase() === 'paid'}
+                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                              b.status?.toLowerCase() === 'paid'
+                                ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
+                                : 'bg-danger-50 hover:bg-danger-100 text-danger-700 border border-danger-100'
+                            }`}
+                          >
+                            Xóa
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1092,6 +1183,40 @@ export default function BillsPage() {
                                   Duyệt TT
                                 </button>
                               )}
+
+                              {/* Chi tiết */}
+                              <button
+                                onClick={() => setGeneratedBill(b)}
+                                className="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-surface-700 text-xs font-semibold rounded-lg transition-colors"
+                              >
+                                Chi tiết
+                              </button>
+
+                              {/* Sửa hóa đơn */}
+                              <button
+                                onClick={() => handleStartEdit(b)}
+                                disabled={b.status?.toLowerCase() === 'paid'}
+                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                                  b.status?.toLowerCase() === 'paid'
+                                    ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
+                                    : 'bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100'
+                                }`}
+                              >
+                                Sửa
+                              </button>
+
+                              {/* Xóa hóa đơn */}
+                              <button
+                                onClick={() => handleDeleteBill(b.billId)}
+                                disabled={b.status?.toLowerCase() === 'paid'}
+                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                                  b.status?.toLowerCase() === 'paid'
+                                    ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
+                                    : 'bg-danger-50 hover:bg-danger-100 text-danger-700 border border-danger-100'
+                                }`}
+                              >
+                                Xóa
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1104,6 +1229,121 @@ export default function BillsPage() {
           )}
         </div>
       </div>
+
+      {/* EDIT BILL MODAL */}
+      {editBillObj && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-surface-200 max-w-md w-full overflow-hidden shadow-2xl animate-scale-up">
+            {/* Modal Title */}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-surface-100">
+              <h3 className="font-bold text-surface-950 flex items-center gap-2">
+                <FileText className="text-primary-600" size={20} />
+                Chỉnh sửa hóa đơn - Tháng {editBillObj.billingMonth}/{editBillObj.billingYear}
+              </h3>
+              <button
+                onClick={() => setEditBillObj(null)}
+                className="p-1 hover:bg-surface-100 rounded-lg text-surface-450 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <form onSubmit={handleSaveEdit} className="p-6 space-y-5">
+              <div className="p-4 bg-warning-50 text-warning-700 text-xs rounded-xl border border-warning-200 flex items-start gap-2.5">
+                <AlertTriangle size={18} className="shrink-0 mt-0.5 text-warning-600" />
+                <span>
+                  <strong>Lưu ý:</strong> Khi lưu thay đổi, hệ thống sẽ tạo một yêu cầu thanh toán mới với chỉ số mới, và chuyển hóa đơn hiện tại sang trạng thái <strong>"Đã hủy"</strong>.
+                </span>
+              </div>
+
+              {/* Electricity Readings */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-surface-500 uppercase tracking-wider flex items-center gap-1">
+                  <Zap size={14} className="text-warning-500" />
+                  Điện năng (kWh)
+                </h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-surface-600 mb-1">Số cũ</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editElecPrev}
+                      onChange={(e) => setEditElecPrev(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-surface-600 mb-1">Số mới</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editElecCur}
+                      onChange={(e) => setEditElecCur(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Water Readings */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-surface-500 uppercase tracking-wider flex items-center gap-1">
+                  <Droplets size={14} className="text-blue-500" />
+                  Nước sạch (m³)
+                </h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-surface-600 mb-1">Số cũ</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editWaterPrev}
+                      onChange={(e) => setEditWaterPrev(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-surface-600 mb-1">Số mới</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editWaterCur}
+                      onChange={(e) => setEditWaterCur(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-surface-200 rounded-lg text-sm outline-none focus:border-primary-500"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditBillObj(null)}
+                  className="flex-1 px-4 py-2.5 text-sm font-semibold text-surface-700 bg-white border border-surface-200 rounded-xl hover:bg-surface-50 transition-colors"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-primary-600 hover:bg-primary-750 disabled:opacity-60 rounded-xl shadow-lg shadow-primary-500/10 transition-colors"
+                >
+                  {savingEdit ? 'Đang lưu...' : 'Lưu & Gửi lại'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

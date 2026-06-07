@@ -160,6 +160,13 @@ export default function MyBillsPage() {
       }
 
       alert('Đã gửi thông tin thanh toán & hình ảnh minh chứng thành công!')
+      if (selectedBill && (selectedBill.billId === paymentBill.billId || selectedBill.bill_id === paymentBill.billId)) {
+        setSelectedBill(prev => prev ? {
+          ...prev,
+          status: 'pending_approval',
+          paymentProofUrl: uploadedUrl
+        } : null)
+      }
       setPaymentBill(null)
       setProofFile(null)
       setProofPreview('')
@@ -180,6 +187,7 @@ export default function MyBillsPage() {
       pending_approval: { label: 'Chờ duyệt', bg: 'bg-warning-50 text-warning-600 border border-warning-100' },
       paid: { label: 'Đã thanh toán', bg: 'bg-accent-50 text-accent-700 border border-accent-100' },
       overdue: { label: 'Quá hạn', bg: 'bg-red-100 text-red-700 border border-red-200' },
+      cancelled: { label: 'Đã hủy', bg: 'bg-surface-100 text-surface-500 border border-surface-200' },
     }
     return statusMap[key] || { label: status, bg: 'bg-surface-50 text-surface-600' }
   }
@@ -407,6 +415,15 @@ export default function MyBillsPage() {
               Quay lại danh sách
             </button>
             <div className="flex gap-2 w-full sm:w-auto">
+              {(selectedBill.status?.toLowerCase() === 'unpaid' || selectedBill.status?.toLowerCase() === 'overdue') && (
+                <button
+                  onClick={() => setPaymentBill(selectedBill)}
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors shadow-lg shadow-primary-500/10"
+                >
+                  <CreditCard size={16} />
+                  Thanh toán ngay
+                </button>
+              )}
               <button
                 onClick={() => window.print()}
                 className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-surface-700 bg-white border border-surface-200 rounded-xl hover:bg-surface-50 transition-colors"

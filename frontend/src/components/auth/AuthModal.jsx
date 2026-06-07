@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mail, Lock, User, Phone, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { Mail, Lock, User, Phone, Eye, EyeOff, ArrowRight, Home } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Modal from '../ui/Modal'
 
@@ -240,17 +240,6 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialTab = 'lo
             )}
           </button>
         </form>
-
-        {/* Demo accounts info */}
-        {isLogin && (
-          <div className="mt-4 p-3 bg-surface-100 rounded-xl">
-            <p className="text-[10px] font-semibold text-surface-500 mb-1">TÀI KHOẢN DEMO</p>
-            <div className="space-y-0.5 text-[11px] text-surface-600">
-              <p><span className="font-medium">Chủ trọ:</span> owner@trosmart.vn / TroSmart@2026</p>
-              <p><span className="font-medium">Người thuê:</span> khoa@gmail.com / TroSmart@2026</p>
-            </div>
-          </div>
-        )}
       </div>
     </Modal>
   )

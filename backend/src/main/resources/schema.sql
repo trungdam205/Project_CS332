@@ -226,11 +226,11 @@ CREATE TABLE IF NOT EXISTS `Monthly_Bill` (
     `amenity_bill`      DECIMAL(12,0) UNSIGNED NOT NULL DEFAULT 0,
     `total_amount`      DECIMAL(12,0)          NOT NULL DEFAULT 0,
     `payment_proof_url` VARCHAR(500)           NULL,
-    `status`            ENUM('unpaid','pending_confirm','paid','overdue') NOT NULL DEFAULT 'unpaid',
+    `status`            ENUM('unpaid','pending_confirm','paid','overdue','cancelled') NOT NULL DEFAULT 'unpaid',
     `paid_at`           TIMESTAMP             NULL,
     `created_at`        TIMESTAMP             NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`bill_id`),
-    UNIQUE KEY `uq_bill_record` (`record_id`),
+    KEY `idx_bill_record` (`record_id`),
     CONSTRAINT `fk_bill_record`
         FOREIGN KEY (`record_id`) REFERENCES `Record` (`record_id`)
         ON UPDATE CASCADE ON DELETE RESTRICT

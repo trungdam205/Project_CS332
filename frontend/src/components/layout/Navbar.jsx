@@ -156,9 +156,12 @@ export default function Navbar({ onMenuClick }) {
             </button>
           )}
           
-          <div className="flex items-center gap-2.5">
+          <div
+            className="flex items-center gap-2.5 cursor-pointer"
+            onClick={() => navigate(isOwner ? '/owner/dashboard' : '/tenant')}
+          >
             <div>
-              <h1 className="text-xl font-bold text-white leading-none">
+              <h1 className="text-xl font-bold text-white leading-none select-none">
                 RENT<span className="text-[#ffdc00]">+</span>
               </h1>
             </div>
@@ -175,7 +178,7 @@ export default function Navbar({ onMenuClick }) {
                 onClick={() => navigate('/login')}
                 className="px-5 py-1.5 text-sm font-bold text-primary-600 bg-white hover:bg-primary-50 rounded-lg transition-all shadow-sm cursor-pointer uppercase tracking-wider"
               >
-                LOG IN
+                Đăng Nhập
               </button>
             </div>
           ) : (

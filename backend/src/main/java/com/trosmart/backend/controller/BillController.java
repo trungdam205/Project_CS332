@@ -81,6 +81,25 @@ public class BillController {
         String url = billService.uploadProof(file);
         return ResponseEntity.ok(com.trosmart.backend.dto.response.ApiResponse.ok("Upload thành công", url));
     }
+
+    // URL: DELETE http://localhost:8080/api/bills/{billId}
+    @DeleteMapping("/{billId}")
+    public ResponseEntity<com.trosmart.backend.dto.response.ApiResponse<Void>> deleteBill(@PathVariable Long billId) {
+        billService.deleteBill(billId);
+        return ResponseEntity.ok(com.trosmart.backend.dto.response.ApiResponse.ok("Xóa hóa đơn thành công"));
+    }
+
+    // URL: PUT http://localhost:8080/api/bills/{billId}/edit
+    @PutMapping("/{billId}/edit")
+    public ResponseEntity<com.trosmart.backend.dto.response.ApiResponse<MonthlyBill>> editBill(
+            @PathVariable Long billId,
+            @RequestParam(required = false) java.math.BigDecimal elecCurrent,
+            @RequestParam(required = false) java.math.BigDecimal waterCurrent,
+            @RequestParam(required = false) java.math.BigDecimal elecPrevious,
+            @RequestParam(required = false) java.math.BigDecimal waterPrevious) {
+        MonthlyBill bill = billService.editBill(billId, elecCurrent, waterCurrent, elecPrevious, waterPrevious);
+        return ResponseEntity.ok(com.trosmart.backend.dto.response.ApiResponse.ok("Chỉnh sửa hóa đơn thành công", bill));
+    }
 }
 
 

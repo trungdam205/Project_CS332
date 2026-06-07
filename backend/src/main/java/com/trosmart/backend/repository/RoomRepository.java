@@ -11,6 +11,8 @@ import java.util.List;
 public interface RoomRepository extends JpaRepository<Room, Long> {
     List<Room> findAllByProperty_PropertyId(Long propertyId);
 
+    java.util.Optional<Room> findByProperty_PropertyIdAndRoomNumberAndDeletedAtIsNull(Long propertyId, String roomNumber);
+
     // Thêm hàm search nâng cao kết hợp JOIN sang bảng Property
     @Query("SELECT r FROM Room r " +
             "JOIN r.property p " +

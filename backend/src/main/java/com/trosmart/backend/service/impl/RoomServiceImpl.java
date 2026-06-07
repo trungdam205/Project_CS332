@@ -107,6 +107,13 @@ public class RoomServiceImpl implements RoomService {
             throw new RuntimeException("Không thể thêm phòng vào khu trọ đã bị xóa!");
         }
 
+        // Chặn tạo phòng trùng tên trong cùng một khu trọ
+        java.util.Optional<Room> duplicateRoomOpt = roomRepository.findByProperty_PropertyIdAndRoomNumberAndDeletedAtIsNull(
+                request.getPropertyId(), request.getRoomNumber());
+        if (duplicateRoomOpt.isPresent()) {
+            throw new RuntimeException("Tên phòng đã tồn tại");
+        }
+
         Room room = new Room();
         room.setProperty(property);
         room.setRoomNumber(request.getRoomNumber());
@@ -166,6 +173,15 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse updateRoom(Long roomId, RoomUpdateRequest request) {
         Room room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng trọ với ID: " + roomId));
+
+        // Kiểm tra trùng tên phòng trong cùng một khu trọ
+        if (room.getProperty() != null) {
+            java.util.Optional<Room> duplicateRoomOpt = roomRepository.findByProperty_PropertyIdAndRoomNumberAndDeletedAtIsNull(
+                    room.getProperty().getPropertyId(), request.getRoomNumber());
+            if (duplicateRoomOpt.isPresent() && !duplicateRoomOpt.get().getRoomId().equals(roomId)) {
+                throw new RuntimeException("Tên phòng đã tồn tại");
+            }
+        }
 
         room.setRoomNumber(request.getRoomNumber());
         room.setAreaSqm(request.getAreaSqm());

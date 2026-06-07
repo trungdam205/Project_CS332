@@ -100,10 +100,13 @@ public class BillService {
             record = recordRepository.save(record);
         }
 
-        // Kiểm tra xem hóa đơn tháng này của Record đã được tạo trước đó chưa để tránh lỗi trùng lặp unique key
+        // Kiểm tra xem hóa đơn tháng này của Record đã được tạo trước đó chưa (bỏ qua hóa đơn đã hủy)
         java.util.List<MonthlyBill> existingBills = monthlyBillRepository.findByRecordId(record.getRecordId());
-        if (!existingBills.isEmpty()) {
-            return existingBills.get(0);
+        java.util.Optional<MonthlyBill> activeBillOpt = existingBills.stream()
+                .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
+                .findFirst();
+        if (activeBillOpt.isPresent()) {
+            return activeBillOpt.get();
         }
 
         // 2. TÍNH LƯỢNG TIÊU THỤ
@@ -158,7 +161,10 @@ public class BillService {
 
     public java.util.List<BillResponse> getBillsByRoomId(Long roomId) {
         java.util.List<MonthlyBill> bills = monthlyBillRepository.findByRoomId(roomId);
-        return mapToBillResponses(bills);
+        java.util.List<MonthlyBill> activeBills = bills.stream()
+                .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
+                .collect(java.util.stream.Collectors.toList());
+        return mapToBillResponses(activeBills);
     }
 
     @Transactional
@@ -249,12 +255,88 @@ public class BillService {
 
     public java.util.Optional<MonthlyBill> findExistingBill(Long roomId, Integer month, Integer year) {
         return recordRepository.findByRoomIdAndBillingMonthAndBillingYear(roomId, month, year)
-                .flatMap(record -> monthlyBillRepository.findByRecordId(record.getRecordId()).stream().findFirst());
+                .flatMap(record -> monthlyBillRepository.findByRecordId(record.getRecordId()).stream()
+                        .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
+                        .findFirst());
     }
 
     @Transactional
     public String uploadProof(MultipartFile file) throws java.io.IOException {
         return fileStorageUtil.store(file, "proofs");
+    }
+
+    @Transactional
+    public void deleteBill(Long billId) {
+        MonthlyBill bill = monthlyBillRepository.findById(billId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn!"));
+        if ("paid".equalsIgnoreCase(bill.getStatus())) {
+            throw new RuntimeException("Không thể xóa hóa đơn đã thanh toán thành công!");
+        }
+        Long recordId = bill.getRecordId();
+        monthlyBillRepository.delete(bill);
+        
+        // Delete corresponding record so it can be re-generated
+        if (recordId != null) {
+            recordRepository.deleteById(recordId);
+        }
+    }
+
+    @Transactional
+    public MonthlyBill editBill(Long oldBillId, BigDecimal elecCurrent, BigDecimal waterCurrent,
+                                BigDecimal elecPrevious, BigDecimal waterPrevious) {
+        MonthlyBill oldBill = monthlyBillRepository.findById(oldBillId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn cũ!"));
+        if ("paid".equalsIgnoreCase(oldBill.getStatus())) {
+            throw new RuntimeException("Không thể chỉnh sửa hóa đơn đã thanh toán thành công!");
+        }
+
+        // 1. Chuyển trạng thái hóa đơn cũ thành "cancelled" (Đã hủy)
+        oldBill.setStatus("cancelled");
+        monthlyBillRepository.save(oldBill);
+
+        // 2. Tìm bản ghi số điện nước tương ứng
+        Record record = recordRepository.findById(oldBill.getRecordId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bản ghi số điện nước!"));
+
+        // Cập nhật chỉ số mới nếu được cung cấp
+        if (elecCurrent != null) record.setElecCurrent(elecCurrent);
+        if (waterCurrent != null) record.setWaterCurrent(waterCurrent);
+        if (elecPrevious != null) record.setElecPrevious(elecPrevious);
+        if (waterPrevious != null) record.setWaterPrevious(waterPrevious);
+
+        record = recordRepository.save(record);
+
+        // 3. Tính toán lượng tiêu thụ mới
+        BigDecimal elecUsage = record.getElecCurrent().subtract(record.getElecPrevious());
+        BigDecimal waterUsage = record.getWaterCurrent().subtract(record.getWaterPrevious());
+
+        if (elecUsage.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("Chỉ số điện mới không được nhỏ hơn chỉ số điện cũ!");
+        }
+        if (waterUsage.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("Chỉ số nước mới không được nhỏ hơn chỉ số nước cũ!");
+        }
+
+        // 4. Tính toán tiền điện/nước
+        BigDecimal elecBill = record.getElecAmount().multiply(elecUsage);
+        BigDecimal waterBill = record.getWaterAmount().multiply(waterUsage);
+        BigDecimal amenityBill = new BigDecimal("150000.00");
+        BigDecimal roomBill = record.getAppliedNormalPrice() != null ? record.getAppliedNormalPrice() : BigDecimal.ZERO;
+        BigDecimal totalAmount = roomBill.add(elecBill).add(waterBill).add(amenityBill);
+
+        // 5. Tạo hóa đơn mới
+        MonthlyBill newBill = MonthlyBill.builder()
+                .recordId(record.getRecordId())
+                .billingDate(LocalDate.now())
+                .roomBill(roomBill)
+                .elecBill(elecBill)
+                .waterBill(waterBill)
+                .amenityBill(amenityBill)
+                .totalAmount(totalAmount)
+                .status("unpaid")
+                .build();
+
+        return monthlyBillRepository.save(newBill);
     }
 }
 

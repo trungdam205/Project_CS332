@@ -10,6 +10,7 @@ import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import AuthModal from '../../components/auth/AuthModal'
+import AmenityIcon from '../../components/ui/AmenityIcon'
 
 // ===================== INLINE ICONS =====================
 const BedIcon = () => <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 12V7a1 1 0 011-1h6v6M3 12h18M3 12v5m18-5V7a1 1 0 00-1-1h-6v6m6 0v5" /></svg>;
@@ -81,7 +82,7 @@ const fuzzyMatch = (query, targetText) => {
 
 export default function TenantHomePage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, setUser } = useAuth()
 
   // State
   const [posts, setPosts] = useState([])
@@ -213,7 +214,14 @@ export default function TenantHomePage() {
         },
       })
     } catch (err) {
-      alert(err.response?.data?.message || 'Không thể tạo cuộc trò chuyện.')
+      const errorMsg = err.response?.data?.message || '';
+      if (err.response?.status === 401 || err.response?.status === 403 || errorMsg.includes('Token') || errorMsg.includes('hết hạn')) {
+        localStorage.clear()
+        setUser(null)
+        setIsAuthModalOpen(true)
+      } else {
+        alert(errorMsg || 'Không thể tạo cuộc trò chuyện.')
+      }
     }
   }
 
@@ -309,7 +317,7 @@ export default function TenantHomePage() {
               setSearch(e.target.value)
               setPage(1)
             }}
-            placeholder="Search here"
+            placeholder="Tìm Kiếm"
             className="w-full bg-transparent focus:outline-none placeholder:text-surface-400 text-sm py-2"
           />
           <button className="p-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-full transition-all shrink-0 ml-2 cursor-pointer shadow-sm">
@@ -483,20 +491,26 @@ export default function TenantHomePage() {
                     {/* Details in the Center */}
                     <div className="flex-1 flex flex-col justify-between min-w-0">
                       <div>
-                        <h3 className="font-bold text-base text-surface-900 line-clamp-2 leading-snug mb-2">
+                        <h3 className="font-bold text-base text-surface-900 line-clamp-2 leading-snug mb-1">
                           {item.title}
                         </h3>
                         
-                        {/* Meta items */}
-                        <div className="flex items-center gap-4 text-surface-500 text-xs font-semibold mb-3 flex-wrap">
-                          <span className="flex items-center gap-1.5"><BedIcon /> {beds} phòng ngủ</span>
-                          <span className="flex items-center gap-1.5"><BathIcon /> {baths} phòng tắm</span>
-                          {hasWifi && <span className="flex items-center gap-1.5"><WifiIcon /> WiFi</span>}
-                        </div>
-
-                        <p className="text-xs text-surface-400 font-medium mb-3">
+                        <p className="text-xs text-surface-500 font-medium mb-3">
                           {getDisplayAddress(item.property)}
                         </p>
+
+                        {/* Meta items */}
+                        <div className="flex items-center gap-2 text-surface-500 text-xs font-semibold mb-3 flex-wrap">
+                          <span className="flex items-center gap-1.5 bg-surface-50 text-surface-650 px-2.5 py-1 rounded-xl border border-surface-200">
+                            <BedIcon /> {beds} phòng ngủ
+                          </span>
+                          {room?.amenities && room.amenities.slice(0, 3).map((amt) => (
+                            <span key={amt.amenityId} className="flex items-center gap-1.5 bg-surface-50 text-surface-650 px-2.5 py-1 rounded-xl border border-surface-200">
+                              <AmenityIcon iconName={amt.icon} size={12} showBg={false} />
+                              {amt.name}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3.5">
@@ -592,48 +606,15 @@ export default function TenantHomePage() {
 // ===================== FOOTER COMPONENT =====================
 function Footer() {
   return (
-    <footer className="border-t border-surface-200 bg-white mt-20 pt-14 pb-8">
-      <div className="flex flex-col md:flex-row justify-between gap-8 items-start mb-12">
+    <footer className="border-t border-surface-200 bg-white mt-20 py-8">
+      <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
-          <h3 className="text-xl font-bold text-primary-600 mb-1 leading-none tracking-wide">RENT+</h3>
-          <p className="text-xs text-surface-400 mb-6">Nền tảng tìm kiếm và quản lý phòng trọ trực tuyến</p>
-          <div className="flex gap-3">
-            {/* FB */}
-            <a href="#" className="w-8 h-8 rounded-full bg-surface-50 border border-surface-200 flex items-center justify-center text-surface-600 hover:text-primary-600 hover:bg-primary-50 transition-all">
-              <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>
-            </a>
-            {/* IN */}
-            <a href="#" className="w-8 h-8 rounded-full bg-surface-50 border border-surface-200 flex items-center justify-center text-surface-600 hover:text-primary-600 hover:bg-primary-50 transition-all">
-              <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-            </a>
-            {/* YT */}
-            <a href="#" className="w-8 h-8 rounded-full bg-surface-50 border border-surface-200 flex items-center justify-center text-surface-600 hover:text-primary-600 hover:bg-primary-50 transition-all">
-              <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M23.498 6.163a3.003 3.003 0 00-2.11-2.107C19.522 3.5 12 3.5 12 3.5s-7.522 0-9.388.556a3.002 3.002 0 00-2.11 2.107C0 8.028 0 12 0 12s0 3.972.502 5.837a3.003 3.003 0 002.11 2.107C4.478 20.5 12 20.5 12 20.5s7.522 0 9.388-.556a3.005 3.005 0 002.11-2.107C24 15.972 24 12 24 12s0-3.972-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            </a>
-            {/* IG */}
-            <a href="#" className="w-8 h-8 rounded-full bg-surface-50 border border-surface-200 flex items-center justify-center text-surface-600 hover:text-primary-600 hover:bg-primary-50 transition-all">
-              <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-            </a>
-          </div>
+          <h3 className="text-lg font-bold text-primary-600 tracking-wide">RENT+</h3>
+          <p className="text-xs text-surface-400 mt-1">Nền tảng tìm kiếm và quản lý phòng trọ trực tuyến</p>
         </div>
-
-        <div className="flex gap-12 sm:gap-20 flex-wrap">
-          {[{ title: "Topic", items: ["Page", "Page", "Page"] }, { title: "Topic", items: ["Page", "Page", "Page"] }, { title: "Topic", items: ["Page", "Page", "Page"] }].map((group, i) => (
-            <div key={i} className="min-w-[80px]">
-              <h4 className="font-bold text-surface-900 mb-4 text-sm">{group.title}</h4>
-              <ul className="space-y-2.5">
-                {group.items.map((item, j) => (
-                  <li key={j}>
-                    <a href="#" className="text-xs text-surface-500 hover:text-primary-600 transition-colors font-medium">{item}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <div className="text-xs text-surface-400 font-medium">
+          © 2026 RENT+. Bảo lưu mọi quyền.
         </div>
-      </div>
-      <div className="border-t border-surface-100 pt-8 text-center text-xs text-surface-400 font-medium">
-        © 2026 RENT+. Bảo lưu mọi quyền.
       </div>
     </footer>
   )

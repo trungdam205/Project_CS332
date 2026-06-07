@@ -17,6 +17,7 @@ import {
 const ownerMenu = [
   { to: '/owner/dashboard', icon: LayoutDashboard, label: 'Tổng quan' },
   { to: '/owner/properties', icon: Building2, label: 'Khu trọ' },
+  { to: '/owner/market', icon: Search, label: 'Thị trường' },
   { to: '/owner/posts', icon: FileText, label: 'Tin đăng' },
   { to: '/owner/contracts', icon: FileSignature, label: 'Hợp đồng' },
   { to: '/owner/bills', icon: Receipt, label: 'Hóa đơn' },
