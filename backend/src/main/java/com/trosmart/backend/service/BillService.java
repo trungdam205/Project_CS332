@@ -8,6 +8,7 @@ import com.trosmart.backend.repository.MonthlyBillRepository;
 import com.trosmart.backend.repository.RecordRepository;
 import com.trosmart.backend.repository.RoomRepository;
 import com.trosmart.backend.repository.ContractRepository;
+import com.trosmart.backend.repository.UserRepository;
 import com.trosmart.backend.util.FileStorageUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,8 @@ public class BillService {
     private final MonthlyBillRepository monthlyBillRepository;
     private final RoomRepository roomRepository;
     private final ContractRepository contractRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
     private final FileStorageUtil fileStorageUtil;
 
     @Transactional
@@ -164,7 +167,25 @@ public class BillService {
                 .status("unpaid")
                 .build();
 
-        return monthlyBillRepository.save(bill);
+        MonthlyBill savedBill = monthlyBillRepository.save(bill);
+
+        // Gửi thông báo đến khách thuê
+        if (contract != null && contract.getTenantId() != null) {
+            try {
+                com.trosmart.backend.entity.User tenant = userRepository.findById(contract.getTenantId()).orElse(null);
+                if (tenant != null) {
+                    notificationService.pushBillDue(
+                            tenant,
+                            savedBill.getBillId(),
+                            savedBill.getTotalAmount().setScale(0, java.math.RoundingMode.HALF_UP).toString()
+                    );
+                }
+            } catch (Exception e) {
+                System.err.println("Gửi thông báo hóa đơn thất bại: " + e.getMessage());
+            }
+        }
+
+        return savedBill;
     }
 
     public Record getLatestRecord(Long roomId) {
@@ -204,7 +225,27 @@ public class BillService {
             bill.setPaymentProofUrl(null);
             bill.setPaidAt(null);
         }
-        return monthlyBillRepository.save(bill);
+        MonthlyBill savedBill = monthlyBillRepository.save(bill);
+
+        // Gửi thông báo đến chủ nhà khi nhận được bằng chứng thanh toán
+        if ("pending_confirm".equalsIgnoreCase(dbStatus)) {
+            try {
+                Record record = recordRepository.findById(savedBill.getRecordId()).orElse(null);
+                if (record != null) {
+                    com.trosmart.backend.entity.Contract contract = contractRepository.findById(record.getContractId()).orElse(null);
+                    if (contract != null) {
+                        com.trosmart.backend.entity.User owner = userRepository.findById(contract.getOwnerId()).orElse(null);
+                        com.trosmart.backend.entity.User tenant = userRepository.findById(contract.getTenantId()).orElse(null);
+                        if (owner != null && tenant != null) {
+                            notificationService.pushPaymentReceived(owner, tenant.getFullName(), savedBill.getBillId());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Gửi thông báo minh chứng thanh toán thất bại: " + e.getMessage());
+            }
+        }
+        return savedBill;
     }
 
     private java.util.List<BillResponse> mapToBillResponses(java.util.List<MonthlyBill> bills) {
@@ -355,7 +396,26 @@ public class BillService {
                 .status("unpaid")
                 .build();
 
-        return monthlyBillRepository.save(newBill);
+        MonthlyBill savedBill = monthlyBillRepository.save(newBill);
+
+        // Gửi thông báo đến khách thuê khi chỉnh sửa/tạo hóa đơn mới
+        com.trosmart.backend.entity.Contract contract = contractRepository.findById(record.getContractId()).orElse(null);
+        if (contract != null && contract.getTenantId() != null) {
+            try {
+                com.trosmart.backend.entity.User tenant = userRepository.findById(contract.getTenantId()).orElse(null);
+                if (tenant != null) {
+                    notificationService.pushBillDue(
+                            tenant,
+                            savedBill.getBillId(),
+                            savedBill.getTotalAmount().setScale(0, java.math.RoundingMode.HALF_UP).toString()
+                    );
+                }
+            } catch (Exception e) {
+                System.err.println("Gửi thông báo hóa đơn chỉnh sửa thất bại: " + e.getMessage());
+            }
+        }
+
+        return savedBill;
     }
 }
 
