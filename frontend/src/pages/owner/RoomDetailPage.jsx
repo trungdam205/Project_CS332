@@ -385,7 +385,7 @@ export default function RoomDetailPage() {
                         {activeRent.tenant?.fullName}
                       </p>
                       <p className="text-xs text-surface-400">
-                        Mã số người dùng: {activeRent.tenant?.userId ? 'T' + activeRent.tenant.userId : ''}
+                        Mã số người dùng: {activeRent.tenant?.userId ?? ''}
                       </p>
                     </div>
                   </div>
