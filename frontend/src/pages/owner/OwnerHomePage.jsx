@@ -61,20 +61,24 @@ const fuzzyMatch = (query, targetText) => {
   if (normT.includes(normQ)) return true
 
   const qWords = normQ.split(/\s+/).filter(w => w.length > 0)
-  const tWords = normT.split(/\s+/).filter(w => w.length > 0)
-
   if (qWords.length === 0) return true
 
-  for (const qw of qWords) {
-    if (qw.length <= 2) {
-      if (!tWords.includes(qw)) return false
-    } else {
-      const maxDist = qw.length <= 4 ? 1 : 2
-      const hasMatch = tWords.some(tw => getLevenshteinDistance(qw, tw) <= maxDist || tw.includes(qw))
-      if (!hasMatch) return false
-    }
+  const tWords = normT.split(/\s+/).filter(w => w.length > 0)
+
+  // Nếu truy vấn có nhiều từ (VD: "cầu giấy"), yêu cầu tất cả các từ phải xuất hiện trong văn bản mục tiêu
+  // dưới dạng khớp chuỗi con (substring) để tránh việc khoảng cách Levenshtein khớp sai các từ phổ biến như "các", "giá".
+  if (qWords.length > 1) {
+    return qWords.every(qw => tWords.some(tw => tw.includes(qw)))
   }
-  return true
+
+  // Nếu truy vấn chỉ có 1 từ, áp dụng tìm kiếm fuzzy bằng Levenshtein
+  const qw = qWords[0]
+  if (qw.length <= 2) {
+    return tWords.includes(qw)
+  } else {
+    const maxDist = qw.length <= 4 ? 1 : 2
+    return tWords.some(tw => getLevenshteinDistance(qw, tw) <= maxDist || tw.includes(qw))
+  }
 }
 
 export default function OwnerHomePage() {

@@ -35,12 +35,12 @@ export default function BillsPage() {
   const [properties, setProperties] = useState([])
   const [rooms, setRooms] = useState([])
   const [selectedPropertyId, setSelectedPropertyId] = useState('')
-  
+
   // Form values
   const [selectedRoomId, setSelectedRoomId] = useState('')
   const [month, setMonth] = useState(new Date().getMonth() + 1)
   const [year, setYear] = useState(CURRENT_YEAR)
-  
+
   // Meter readings values
   const [elecPrevious, setElecPrevious] = useState('')
   const [elecCurrent, setElecCurrent] = useState('')
@@ -52,12 +52,12 @@ export default function BillsPage() {
   // Room bills history (for form section)
   const [roomBills, setRoomBills] = useState([])
   const [loadingBills, setLoadingBills] = useState(false)
-  
+
   // Loading & state
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  
+
   // Generated bill response
   const [generatedBill, setGeneratedBill] = useState(null)
 
@@ -68,6 +68,13 @@ export default function BillsPage() {
   const [historySelectedRoom, setHistorySelectedRoom] = useState(null)
   const [historyBills, setHistoryBills] = useState([])
   const [historyLoadingBills, setHistoryLoadingBills] = useState(false)
+
+  // === History filter: month/year ===
+  const [historyFilterMonth, setHistoryFilterMonth] = useState('')
+  const [historyFilterYear, setHistoryFilterYear] = useState('')
+  const [historyRoomBillMap, setHistoryRoomBillMap] = useState({})
+  const [historyLoadingAll, setHistoryLoadingAll] = useState(false)
+  const [historyStatFilter, setHistoryStatFilter] = useState('all') // 'all' | 'pending' | 'paid'
 
 
   // === Edit & Delete Bill States ===
@@ -119,7 +126,7 @@ export default function BillsPage() {
       const rawData = res.data?.data !== undefined ? res.data.data : res.data
       const roomList = Array.isArray(rawData) ? rawData : []
       setRooms(roomList)
-      
+
       // Auto-select room ID if present in location state
       if (location.state?.roomId) {
         const hasRoom = roomList.some(r => r.roomId === Number(location.state.roomId))
@@ -153,10 +160,15 @@ export default function BillsPage() {
       fetchHistoryRooms(historyPropertyId)
       setHistorySelectedRoom(null)
       setHistoryBills([])
+      setHistoryRoomBillMap({})
+      setHistoryFilterMonth('')
+      setHistoryFilterYear('')
+      setHistoryStatFilter('all')
     } else {
       setHistoryRooms([])
       setHistorySelectedRoom(null)
       setHistoryBills([])
+      setHistoryRoomBillMap({})
     }
   }, [historyPropertyId])
 
@@ -187,6 +199,43 @@ export default function BillsPage() {
       setHistoryLoadingBills(false)
     }
   }
+
+  // Fetch bills for ALL rented rooms filtered by month/year
+  const fetchAllRoomBills = async (roomsList, m, y) => {
+    const rented = roomsList.filter(r => r.status?.toLowerCase() === 'unavailable')
+    if (rented.length === 0) return
+    try {
+      setHistoryLoadingAll(true)
+      const map = {}
+      await Promise.all(
+        rented.map(async (room) => {
+          try {
+            const res = await billApi.getBillsForRoom(room.roomId)
+            const list = res.data?.data || res.data
+            const bills = Array.isArray(list) ? list : []
+            const found = bills.find(
+              b => Number(b.billingMonth) === Number(m) && Number(b.billingYear) === Number(y)
+            )
+            map[room.roomId] = found || null
+          } catch {
+            map[room.roomId] = null
+          }
+        })
+      )
+      setHistoryRoomBillMap(map)
+    } finally {
+      setHistoryLoadingAll(false)
+    }
+  }
+
+  // Trigger fetch when filter changes
+  useEffect(() => {
+    if (historyPropertyId && historyFilterMonth && historyFilterYear && historyRooms.length > 0) {
+      fetchAllRoomBills(historyRooms, historyFilterMonth, historyFilterYear)
+    } else {
+      setHistoryRoomBillMap({})
+    }
+  }, [historyFilterMonth, historyFilterYear, historyRooms])
 
   const fetchLatestRecord = async (roomId) => {
     try {
@@ -247,7 +296,7 @@ export default function BillsPage() {
       setSubmitting(true)
       setError('')
       setGeneratedBill(null)
-      
+
       const res = await billApi.generateFromRecord(
         Number(selectedRoomId),
         Number(month),
@@ -258,14 +307,14 @@ export default function BillsPage() {
         waterPrevious !== '' ? Number(waterPrevious) : null,
         elecTotalCost !== '' ? Number(elecTotalCost) : null
       )
-      
+
       setGeneratedBill(res.data?.data || res.data)
       if (selectedRoomId) {
         fetchRoomBills(Number(selectedRoomId))
       }
     } catch (err) {
       setError(
-        err.response?.data?.message || 
+        err.response?.data?.message ||
         'Không thể tạo hóa đơn. Vui lòng kiểm tra lại thông tin chỉ số điện nước hoặc đảm bảo phòng đã được thuê ký hợp đồng.'
       )
       console.error(err)
@@ -402,7 +451,7 @@ export default function BillsPage() {
             {/* Bill Details */}
             <div className="py-6 space-y-4">
               <h3 className="text-sm font-semibold text-surface-900 uppercase tracking-wider">Chi tiết khoản thu</h3>
-              
+
               <div className="space-y-3">
                 {/* Room bill */}
                 <div className="flex justify-between items-center text-sm py-2">
@@ -810,7 +859,7 @@ export default function BillsPage() {
                     <th className="py-3 px-4">Kỳ hóa đơn</th>
                     <th className="py-3 px-4">Tổng tiền</th>
                     <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-3 px-4 text-left">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -823,12 +872,12 @@ export default function BillsPage() {
                         {formatCurrency(b.totalAmount)}
                       </td>
                       <td className="py-4 px-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(b.status).bg}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${getStatusBadge(b.status).bg}`}>
                           {getStatusBadge(b.status).label}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="py-4 px-4 text-left">
+                        <div className="flex items-center justify-start gap-2">
                           {/* Duyệt thanh toán */}
                           {(b.status?.toLowerCase() === 'pending_confirm' || b.status?.toLowerCase() === 'pending_approval') && (
                             <button
@@ -838,7 +887,7 @@ export default function BillsPage() {
                               Duyệt thanh toán
                             </button>
                           )}
-                          
+
                           {/* Chi tiết */}
                           <button
                             onClick={() => setGeneratedBill(b)}
@@ -851,11 +900,10 @@ export default function BillsPage() {
                           <button
                             onClick={() => handleStartEdit(b)}
                             disabled={b.status?.toLowerCase() === 'paid'}
-                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                              b.status?.toLowerCase() === 'paid'
+                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${b.status?.toLowerCase() === 'paid'
                                 ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
                                 : 'bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100'
-                            }`}
+                              }`}
                           >
                             Sửa
                           </button>
@@ -864,11 +912,10 @@ export default function BillsPage() {
                           <button
                             onClick={() => handleDeleteBill(b.billId)}
                             disabled={b.status?.toLowerCase() === 'paid'}
-                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                              b.status?.toLowerCase() === 'paid'
+                            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${b.status?.toLowerCase() === 'paid'
                                 ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
                                 : 'bg-danger-50 hover:bg-danger-100 text-danger-700 border border-danger-100'
-                            }`}
+                              }`}
                           >
                             Xóa
                           </button>
@@ -892,196 +939,255 @@ export default function BillsPage() {
             Lịch sử hóa đơn theo phòng
           </h2>
           <p className="text-sm text-surface-500 mt-1">
-            Chọn khu trọ, click vào phòng để xem lịch sử hóa đơn của phòng đó.
+            Chọn khu trọ và lọc theo tháng/năm để xem tình trạng hóa đơn của tất cả phòng đang thuê.
           </p>
         </div>
 
         <div className="bg-white border border-surface-200 rounded-3xl p-6 sm:p-8 shadow-xl shadow-surface-100/50 space-y-6">
-          {/* Property selector */}
-          <div>
-            <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1.5">
-              <Building2 size={16} className="text-surface-400" />
-              Chọn khu trọ
-            </label>
-            <select
-              value={historyPropertyId}
-              onChange={(e) => setHistoryPropertyId(e.target.value)}
-              className="w-full md:w-80 px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
-            >
-              <option value="">-- Chọn khu trọ --</option>
-              {properties.map((p) => (
-                <option key={p.propertyId} value={p.propertyId}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+          {/* ── Filter row: Property + Month + Year ── */}
+          <div className="flex flex-wrap gap-4 items-end">
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1.5">
+                <Building2 size={16} className="text-surface-400" />
+                Chọn khu trọ
+              </label>
+              <select
+                value={historyPropertyId}
+                onChange={(e) => setHistoryPropertyId(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all"
+              >
+                <option value="">-- Chọn khu trọ --</option>
+                {properties.map((p) => (
+                  <option key={p.propertyId} value={p.propertyId}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="w-36">
+              <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1.5">
+                <Calendar size={15} className="text-surface-400" />
+                Tháng
+              </label>
+              <select
+                value={historyFilterMonth}
+                onChange={(e) => setHistoryFilterMonth(e.target.value)}
+                disabled={!historyPropertyId}
+                className="w-full px-3 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all disabled:opacity-50"
+              >
+                <option value="">-- Tháng --</option>
+                {MONTHS.map(m => <option key={m} value={m}>Tháng {m}</option>)}
+              </select>
+            </div>
+            <div className="w-36">
+              <label className="block text-sm font-medium text-surface-700 mb-1.5 flex items-center gap-1.5">
+                <Calendar size={15} className="text-surface-400" />
+                Năm
+              </label>
+              <select
+                value={historyFilterYear}
+                onChange={(e) => setHistoryFilterYear(e.target.value)}
+                disabled={!historyPropertyId}
+                className="w-full px-3 py-2.5 bg-white border border-surface-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none text-sm transition-all disabled:opacity-50"
+              >
+                <option value="">-- Năm --</option>
+                {YEARS.map(y => <option key={y} value={y}>Năm {y}</option>)}
+              </select>
+            </div>
           </div>
 
-          {/* Room cards grid */}
-          {historyPropertyId && (
-            <div>
-              <p className="text-xs font-semibold text-surface-400 uppercase tracking-wider mb-3">Danh sách phòng — click để xem lịch sử</p>
-              {historyLoadingRooms ? (
-                <div className="flex items-center gap-2 text-sm text-surface-500 py-4">
-                  <div className="w-4 h-4 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
-                  Đang tải danh sách phòng...
-                </div>
-              ) : historyRooms.filter(r => r.status?.toLowerCase() === 'unavailable').length === 0 ? (
-                <div className="text-center py-8 text-surface-400 text-sm bg-surface-50 rounded-2xl border border-dashed border-surface-200">
-                  {historyRooms.length === 0
-                    ? 'Khu trọ này chưa có phòng nào.'
-                    : 'Khu trọ này chưa có phòng nào đang được thuê.'}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {historyRooms
-                    .filter(room => room.status?.toLowerCase() === 'unavailable')
-                    .map((room) => (
-                    <button
-                      key={room.roomId}
-                      onClick={() => fetchHistoryBills(room)}
-                      className={`group flex flex-col items-start gap-1.5 p-3.5 rounded-2xl border text-left transition-all ${
-                        historySelectedRoom?.roomId === room.roomId
-                          ? 'border-primary-500 bg-primary-50 shadow-md shadow-primary-100'
-                          : 'border-surface-200 bg-surface-50 hover:border-primary-300 hover:bg-white hover:shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between w-full">
-                        <div className={`p-1.5 rounded-lg ${
-                          historySelectedRoom?.roomId === room.roomId
-                            ? 'bg-primary-100 text-primary-600'
-                            : 'bg-white text-surface-500 group-hover:text-primary-500'
-                        }`}>
-                          <DoorOpen size={16} />
-                        </div>
-                        <ChevronRight size={14} className={`transition-transform ${
-                          historySelectedRoom?.roomId === room.roomId
-                            ? 'text-primary-500 translate-x-0.5'
-                            : 'text-surface-300 group-hover:text-primary-400'
-                        }`} />
-                      </div>
-                      <div>
-                        <p className={`font-semibold text-sm ${
-                          historySelectedRoom?.roomId === room.roomId ? 'text-primary-700' : 'text-surface-800'
-                        }`}>Phòng {room.roomNumber}</p>
-                        <p className="text-xs text-danger-500 mt-0.5">🔴 Đang thuê</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+          {/* ── 3 Stat Boxes ── */}
+          {(() => {
+            const isFiltered = !!(historyFilterMonth && historyFilterYear && historyPropertyId)
+            const rentedRooms = historyRooms.filter(r => r.status?.toLowerCase() === 'unavailable')
+            const total = rentedRooms.length
+            const billValues = Object.values(historyRoomBillMap)
+            const created = billValues.filter(b => b !== null).length
+            const pendingCount = billValues.filter(b => {
+              const s = b?.status?.toLowerCase()
+              return s === 'pending_confirm' || s === 'pending_approval'
+            }).length
+            const paidCount = billValues.filter(b => b?.status?.toLowerCase() === 'paid').length
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button
+                  type="button"
+                  onClick={() => isFiltered && setHistoryStatFilter('all')}
+                  className={`rounded-2xl border p-5 pb-3.5 flex flex-col justify-between h-36 text-left transition-all ${
+                    isFiltered
+                      ? historyStatFilter === 'all'
+                        ? 'border-primary-600 bg-primary-50 ring-2 ring-primary-200'
+                        : 'border-primary-300 bg-primary-50/50 hover:border-primary-400 hover:bg-primary-50'
+                      : 'border-surface-300 bg-surface-50'
+                  }`}
+                >
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-xs font-semibold uppercase tracking-wider min-h-[32px] flex items-start ${isFiltered ? 'text-surface-600' : 'text-surface-400'}`}>
+                      Số hóa đơn đã tạo
+                    </span>
+                    <span className={`text-2xl font-extrabold ${isFiltered ? 'text-surface-900' : 'text-surface-300'}`}>
+                      {isFiltered ? (historyLoadingAll ? '…' : `${created}/${total}`) : 'N/A'}
+                    </span>
+                  </div>
+                  <span className={`text-xs mt-auto ${isFiltered ? 'text-surface-500' : 'text-surface-300'}`}>
+                    Bấm để xem tất cả phòng
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => isFiltered && setHistoryStatFilter('pending')}
+                  className={`rounded-2xl border p-5 pb-3.5 flex flex-col justify-between h-36 text-left transition-all ${
+                    isFiltered
+                      ? historyStatFilter === 'pending'
+                        ? 'border-primary-600 bg-primary-50 ring-2 ring-primary-200'
+                        : 'border-primary-300 bg-primary-50/50 hover:border-primary-400 hover:bg-primary-50'
+                      : 'border-surface-300 bg-surface-50'
+                  }`}
+                >
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-xs font-semibold uppercase tracking-wider min-h-[32px] flex items-start ${isFiltered ? 'text-surface-600' : 'text-surface-400'}`}>
+                      Số hóa đơn chờ duyệt
+                    </span>
+                    <span className={`text-2xl font-extrabold ${isFiltered ? 'text-surface-900' : 'text-surface-300'}`}>
+                      {isFiltered ? (historyLoadingAll ? '…' : pendingCount) : 'N/A'}
+                    </span>
+                  </div>
+                  <span className={`text-xs mt-auto ${isFiltered ? 'text-surface-500' : 'text-surface-300'}`}>
+                    Bấm để lọc phòng chờ duyệt
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => isFiltered && setHistoryStatFilter('paid')}
+                  className={`rounded-2xl border p-5 pb-3.5 flex flex-col justify-between h-36 text-left transition-all ${
+                    isFiltered
+                      ? historyStatFilter === 'paid'
+                        ? 'border-primary-600 bg-primary-50 ring-2 ring-primary-200'
+                        : 'border-primary-300 bg-primary-50/50 hover:border-primary-400 hover:bg-primary-50'
+                      : 'border-surface-300 bg-surface-50'
+                  }`}
+                >
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-xs font-semibold uppercase tracking-wider min-h-[32px] flex items-start ${isFiltered ? 'text-surface-600' : 'text-surface-400'}`}>
+                      Số hóa đơn đã thanh toán
+                    </span>
+                    <span className={`text-2xl font-extrabold ${isFiltered ? 'text-surface-900' : 'text-surface-300'}`}>
+                      {isFiltered ? (historyLoadingAll ? '…' : paidCount) : 'N/A'}
+                    </span>
+                  </div>
+                  <span className={`text-xs mt-auto ${isFiltered ? 'text-surface-500' : 'text-surface-300'}`}>
+                    Bấm để lọc phòng đã thanh toán
+                  </span>
+                </button>
+              </div>
+            )
+          })()}
+
+          {/* Prompt when no filter */}
+          {historyPropertyId && (!historyFilterMonth || !historyFilterYear) && !historyLoadingRooms && (
+            <div className="text-center py-8 text-surface-400 text-sm bg-surface-50 rounded-2xl border border-dashed border-surface-200">
+              Vui lòng chọn <strong>Tháng</strong> và <strong>Năm</strong> để xem tổng hợp hóa đơn.
             </div>
           )}
 
-          {/* Bill history table for selected room */}
-          {historySelectedRoom && (
-            <div className="border-t border-surface-100 pt-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-surface-900 flex items-center gap-2">
-                  <FileText className="text-primary-600" size={18} />
-                  Lịch sử hóa đơn — Phòng {historySelectedRoom.roomNumber}
-                </h3>
-                <button
-                  onClick={() => { setHistorySelectedRoom(null); setHistoryBills([]) }}
-                  className="p-1.5 text-surface-400 hover:text-surface-600 hover:bg-surface-100 rounded-lg transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {historyLoadingBills ? (
-                <div className="flex items-center justify-center gap-2 text-sm text-surface-500 py-8">
+          {/* ── All-rooms table ── */}
+          {historyPropertyId && historyFilterMonth && historyFilterYear && (
+            <div className="border-t border-surface-100 pt-5">
+              {historyLoadingRooms || historyLoadingAll ? (
+                <div className="flex items-center justify-center gap-2 text-sm text-surface-500 py-10">
                   <div className="w-5 h-5 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
-                  Đang tải hóa đơn...
+                  Đang tải dữ liệu...
                 </div>
-              ) : historyBills.length === 0 ? (
-                <div className="text-center py-10 text-surface-400 text-sm bg-surface-50 rounded-2xl border border-dashed border-surface-200">
-                  Phòng này chưa có hóa đơn nào được lập.
+              ) : historyRooms.filter(r => r.status?.toLowerCase() === 'unavailable').length === 0 ? (
+                <div className="text-center py-8 text-surface-400 text-sm bg-surface-50 rounded-2xl border border-dashed border-surface-200">
+                  {historyRooms.length === 0 ? 'Khu trọ này chưa có phòng nào.' : 'Khu trọ này chưa có phòng nào đang được thuê.'}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm text-surface-600 border-collapse">
                     <thead>
                       <tr className="border-b border-surface-150 text-surface-400 font-semibold text-xs uppercase tracking-wider">
+                        <th className="py-3 px-4">Phòng</th>
                         <th className="py-3 px-4">Kỳ hóa đơn</th>
                         <th className="py-3 px-4">Tiền phòng</th>
                         <th className="py-3 px-4">Điện</th>
                         <th className="py-3 px-4">Nước</th>
                         <th className="py-3 px-4">Tổng tiền</th>
                         <th className="py-3 px-4">Trạng thái</th>
-                        <th className="py-3 px-4 text-right">Thao tác</th>
+                        <th className="py-3 px-4 text-left">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {historyBills.map((b) => (
-                        <tr key={b.billId} className="border-b border-surface-100 hover:bg-surface-50/50 transition-colors">
-                          <td className="py-3.5 px-4 font-medium text-surface-850">
-                            Tháng {b.billingMonth}/{b.billingYear}
-                          </td>
-                          <td className="py-3.5 px-4 text-surface-700">{formatCurrency(b.roomBill)}</td>
-                          <td className="py-3.5 px-4 text-surface-700">{formatCurrency(b.elecBill)}</td>
-                          <td className="py-3.5 px-4 text-surface-700">{formatCurrency(b.waterBill)}</td>
-                          <td className="py-3.5 px-4 font-semibold text-surface-950">{formatCurrency(b.totalAmount)}</td>
-                          <td className="py-3.5 px-4">
-                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(b.status).bg}`}>
-                              {getStatusBadge(b.status).label}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {(b.status?.toLowerCase() === 'pending_confirm' || b.status?.toLowerCase() === 'pending_approval') && (
-                                <button
-                                  onClick={async () => {
-                                    if (!window.confirm('Xác nhận khách thuê đã thanh toán hóa đơn này?')) return
-                                    try {
-                                      await billApi.updateBillStatus(b.billId, 'paid')
-                                      alert('Đã xác nhận thanh toán!')
-                                      fetchHistoryBills(historySelectedRoom)
-                                    } catch { alert('Không thể xác nhận thanh toán.') }
-                                  }}
-                                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
-                                >
-                                  Duyệt TT
-                                </button>
-                              )}
-
-                              {/* Chi tiết */}
-                              <button
-                                onClick={() => setGeneratedBill(b)}
-                                className="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-surface-700 text-xs font-semibold rounded-lg transition-colors"
-                              >
-                                Chi tiết
-                              </button>
-
-                              {/* Sửa hóa đơn */}
-                              <button
-                                onClick={() => handleStartEdit(b)}
-                                disabled={b.status?.toLowerCase() === 'paid'}
-                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                                  b.status?.toLowerCase() === 'paid'
-                                    ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
-                                    : 'bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100'
-                                }`}
-                              >
-                                Sửa
-                              </button>
-
-                              {/* Xóa hóa đơn */}
-                              <button
-                                onClick={() => handleDeleteBill(b.billId)}
-                                disabled={b.status?.toLowerCase() === 'paid'}
-                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                                  b.status?.toLowerCase() === 'paid'
-                                    ? 'bg-surface-50 text-surface-400 cursor-not-allowed border border-surface-200'
-                                    : 'bg-danger-50 hover:bg-danger-100 text-danger-700 border border-danger-100'
-                                }`}
-                              >
-                                Xóa
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                      {historyRooms
+                        .filter(r => r.status?.toLowerCase() === 'unavailable')
+                        .filter(room => {
+                          if (historyStatFilter === 'all') return true
+                          const bill = historyRoomBillMap[room.roomId]
+                          const sk = bill?.status?.toLowerCase()
+                          if (historyStatFilter === 'pending') return sk === 'pending_confirm' || sk === 'pending_approval'
+                          if (historyStatFilter === 'paid') return sk === 'paid'
+                          return true
+                        })
+                        .map((room) => {
+                          const bill = historyRoomBillMap[room.roomId]
+                          const sk = bill?.status?.toLowerCase()
+                          let badge
+                          if (!bill) badge = { label: 'Chưa tạo hóa đơn', bg: 'bg-surface-100 text-surface-500 border border-surface-200' }
+                          else if (sk === 'unpaid') badge = { label: 'Chờ thanh toán', bg: 'bg-danger-50 text-danger-600 border border-danger-100' }
+                          else if (sk === 'pending_confirm' || sk === 'pending_approval') badge = { label: 'Chờ duyệt', bg: 'bg-warning-50 text-warning-600 border border-warning-100' }
+                          else if (sk === 'paid') badge = { label: 'Thanh toán thành công', bg: 'bg-accent-50 text-accent-700 border border-accent-100' }
+                          else badge = getStatusBadge(bill?.status)
+                          return (
+                            <tr key={room.roomId} className="border-b border-surface-100 hover:bg-surface-50/50 transition-colors">
+                              <td className="py-3.5 px-4 font-semibold text-surface-900">Phòng {room.roomNumber}</td>
+                              <td className="py-3.5 px-4 font-medium text-surface-700">
+                                {bill ? `Tháng ${bill.billingMonth}/${bill.billingYear}` : <span className="text-surface-400 italic">—</span>}
+                              </td>
+                              <td className="py-3.5 px-4">{bill ? formatCurrency(bill.roomBill) : <span className="text-surface-300">—</span>}</td>
+                              <td className="py-3.5 px-4">{bill ? formatCurrency(bill.elecBill) : <span className="text-surface-300">—</span>}</td>
+                              <td className="py-3.5 px-4">{bill ? formatCurrency(bill.waterBill) : <span className="text-surface-300">—</span>}</td>
+                              <td className="py-3.5 px-4 font-semibold text-surface-950">{bill ? formatCurrency(bill.totalAmount) : <span className="text-surface-300">—</span>}</td>
+                              <td className="py-3.5 px-4">
+                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${badge.bg}`}>{badge.label}</span>
+                              </td>
+                              <td className="py-3.5 px-4 text-left">
+                                {bill ? (
+                                  <div className="flex items-center justify-start gap-2">
+                                    {(sk === 'pending_confirm' || sk === 'pending_approval') && (
+                                      <button
+                                        onClick={async () => {
+                                          if (!window.confirm('Xác nhận khách thuê đã thanh toán hóa đơn này?')) return
+                                          try {
+                                            await billApi.updateBillStatus(bill.billId, 'paid')
+                                            alert('Đã xác nhận thanh toán!')
+                                            fetchAllRoomBills(historyRooms, historyFilterMonth, historyFilterYear)
+                                          } catch { alert('Không thể xác nhận thanh toán.') }
+                                        }}
+                                        className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+                                      >Duyệt TT</button>
+                                    )}
+                                    <button
+                                      onClick={() => setGeneratedBill(bill)}
+                                      className="px-3 py-1 bg-surface-100 hover:bg-surface-200 text-surface-700 text-xs font-semibold rounded-lg transition-colors"
+                                    >Chi tiết</button>
+                                    {sk === 'unpaid' && (
+                                      <>
+                                        <button
+                                          onClick={() => handleStartEdit(bill)}
+                                          className="px-3 py-1 text-xs font-semibold rounded-lg transition-colors bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100"
+                                        >Sửa</button>
+                                        <button
+                                          onClick={() => handleDeleteBill(bill.billId)}
+                                          className="px-3 py-1 text-xs font-semibold rounded-lg transition-colors bg-danger-50 hover:bg-danger-100 text-danger-700 border border-danger-100"
+                                        >Xóa</button>
+                                      </>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-surface-400 italic">Chưa có hóa đơn</span>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })}
                     </tbody>
                   </table>
                 </div>
