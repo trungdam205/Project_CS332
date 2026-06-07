@@ -141,13 +141,13 @@ function PostContextBubble({ postId, isOwner, partnerId, text, isMe }) {
 }
 
 function BillProofContextBubble({ billId, isOwner, isMe }) {
-  const [bill, setBill] = useState(billCache[billId] || null)
-  const [loading, setLoading] = useState(!billCache[billId])
+  const [bill, setBill] = useState(billCache[billId] && billCache[billId] !== 'NOT_FOUND' ? billCache[billId] : null)
+  const [loading, setLoading] = useState(!(billId in billCache))
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
     const fetchBill = async () => {
-      if (billCache[billId]) {
+      if (billId in billCache) {
         setLoading(false)
         return
       }
@@ -155,10 +155,17 @@ function BillProofContextBubble({ billId, isOwner, isMe }) {
       try {
         const res = await billApi.getById(billId)
         const billData = res.data?.data || res.data
-        billCache[billId] = billData
-        setBill(billData)
+        if (billData && typeof billData === 'object' && billData.roomId) {
+          billCache[billId] = billData
+          setBill(billData)
+        } else {
+          billCache[billId] = 'NOT_FOUND'
+          setBill(null)
+        }
       } catch (err) {
         console.error('Error fetching bill details in chat bubble:', err)
+        billCache[billId] = 'NOT_FOUND'
+        setBill(null)
       } finally {
         setLoading(false)
       }

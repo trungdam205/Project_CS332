@@ -301,14 +301,17 @@ public class BillService {
     }
 
     public BillResponse getBillById(Long id) {
-        MonthlyBill bill = monthlyBillRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn!"));
+        java.util.Optional<MonthlyBill> billOpt = monthlyBillRepository.findById(id);
+        if (billOpt.isEmpty()) {
+            return null;
+        }
+        MonthlyBill bill = billOpt.get();
         
         java.util.List<MonthlyBill> list = new java.util.ArrayList<>();
         list.add(bill);
         java.util.List<BillResponse> responses = mapToBillResponses(list);
         if (responses.isEmpty()) {
-            throw new RuntimeException("Lỗi nạp dữ liệu chi tiết hóa đơn!");
+            return null;
         }
         return responses.get(0);
     }
