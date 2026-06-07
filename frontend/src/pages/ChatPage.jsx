@@ -322,6 +322,7 @@ export default function ChatPage() {
   const [messagesLimit, setMessagesLimit] = useState(50)
   const [totalMessages, setTotalMessages] = useState(0)
   const lastMessageIdRef = useRef(null)
+  const lastSelectedConvoIdRef = useRef(null)
 
   const [partnerProfile, setPartnerProfile] = useState(null)
   const [rentingRoomsInfo, setRentingRoomsInfo] = useState([])
@@ -370,7 +371,10 @@ export default function ChatPage() {
   useEffect(() => {
     if (!selectedConvo) return
     
-    fetchMessages(selectedConvo.conversationId, false, messagesLimit)
+    const isNewConvo = lastSelectedConvoIdRef.current !== selectedConvo.conversationId
+    lastSelectedConvoIdRef.current = selectedConvo.conversationId
+
+    fetchMessages(selectedConvo.conversationId, isNewConvo, messagesLimit)
     const msgInterval = setInterval(() => {
       fetchMessages(selectedConvo.conversationId, false, messagesLimit)
     }, 5000) // Poll messages every 5s
@@ -541,7 +545,6 @@ export default function ChatPage() {
     setMessages([])
     setChatError('')
     setMobileView('chat')
-    fetchMessages(convo.conversationId, true, 50)
     
     // Autofocus input box when selecting conversation
     setTimeout(() => {
