@@ -17,4 +17,10 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    allowedHosts: [
+      'projectcs332-production.up.railway.app',
+      'localhost',
+    ],
+  },
 })
