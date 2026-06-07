@@ -204,7 +204,7 @@ public class ChatService {
 
         Pageable pageable = PageRequest.of(page, size);
         return messageRepository
-                .findByConversationOrderBySentAtAsc(conv, pageable)
+                .findByConversationOrderBySentAtDesc(conv, pageable)
                 .map(MessageDto::from);
     }
 

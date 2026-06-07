@@ -317,6 +317,10 @@ export default function ChatPage() {
   const pendingConvoIdRef = useRef(null)
   const pendingAutoSendPostIdRef = useRef(null)
 
+  const [messagesLimit, setMessagesLimit] = useState(50)
+  const [totalMessages, setTotalMessages] = useState(0)
+  const lastMessageIdRef = useRef(null)
+
   // Capture router state parameters and clear them immediately to prevent double processing
   if (location.state?.conversationId) {
     pendingConvoIdRef.current = Number(location.state.conversationId)
@@ -361,17 +365,27 @@ export default function ChatPage() {
   useEffect(() => {
     if (!selectedConvo) return
     
-    fetchMessages(selectedConvo.conversationId, false)
+    fetchMessages(selectedConvo.conversationId, false, messagesLimit)
     const msgInterval = setInterval(() => {
-      fetchMessages(selectedConvo.conversationId, false)
+      fetchMessages(selectedConvo.conversationId, false, messagesLimit)
     }, 5000) // Poll messages every 5s
 
     return () => clearInterval(msgInterval)
-  }, [selectedConvo])
+  }, [selectedConvo, messagesLimit])
 
   // Auto scroll to bottom when messages update
   useEffect(() => {
-    scrollToBottom()
+    if (messages.length === 0) {
+      lastMessageIdRef.current = null
+      return
+    }
+    const lastMsg = messages[messages.length - 1]
+    const lastId = lastMsg.messageId
+    
+    if (lastMessageIdRef.current === null || lastMessageIdRef.current !== lastId) {
+      scrollToBottom()
+    }
+    lastMessageIdRef.current = lastId
   }, [messages])
 
   const scrollToBottom = () => {
@@ -436,11 +450,13 @@ export default function ChatPage() {
     }
   }
 
-  const fetchMessages = async (convoId, showSpinner = true) => {
+  const fetchMessages = async (convoId, showSpinner = true, limit = 50) => {
     if (showSpinner) setLoadingMessages(true)
     try {
-      const res = await chatApi.getMessages(convoId, 0, 50)
+      const res = await chatApi.getMessages(convoId, 0, limit)
       const data = res.data?.data?.content || res.data?.content || res.data || []
+      const total = res.data?.data?.totalElements || res.data?.totalElements || data.length
+      setTotalMessages(total)
       // Sắp xếp tin nhắn theo thời gian tăng dần (cũ đến mới)
       const sorted = [...data].sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt))
       setMessages(sorted)
@@ -454,10 +470,11 @@ export default function ChatPage() {
 
   const handleSelectConversation = (convo) => {
     setSelectedConvo(convo)
+    setMessagesLimit(50)
     setMessages([])
     setChatError('')
     setMobileView('chat')
-    fetchMessages(convo.conversationId, true)
+    fetchMessages(convo.conversationId, true, 50)
     
     // Autofocus input box when selecting conversation
     setTimeout(() => {
@@ -749,6 +766,17 @@ export default function ChatPage() {
                     <div className="p-3 bg-danger-50 text-danger-600 text-xs rounded-xl flex items-center gap-2 max-w-sm mx-auto">
                       <AlertTriangle size={14} className="shrink-0" />
                       <span>{chatError}</span>
+                    </div>
+                  )}
+
+                  {messages.length < totalMessages && (
+                    <div className="flex justify-center pb-2">
+                      <button
+                        onClick={() => setMessagesLimit((prev) => prev + 50)}
+                        className="px-4 py-1.5 bg-white border border-surface-200 hover:bg-surface-50 text-surface-600 text-[11px] font-semibold rounded-full shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        Tải tin nhắn cũ hơn ({totalMessages - messages.length} tin)
+                      </button>
                     </div>
                   )}
 

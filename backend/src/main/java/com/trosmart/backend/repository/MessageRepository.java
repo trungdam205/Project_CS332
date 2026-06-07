@@ -12,9 +12,9 @@ import org.springframework.data.repository.query.Param;
 public interface MessageRepository extends JpaRepository<Message, Long> {
 
     /**
-     * Lấy tin nhắn theo conversation, sắp xếp cũ → mới, có phân trang.
+     * Lấy tin nhắn theo conversation, sắp xếp mới → cũ, có phân trang.
      */
-    Page<Message> findByConversationOrderBySentAtAsc(Conversation conversation, Pageable pageable);
+    Page<Message> findByConversationOrderBySentAtDesc(Conversation conversation, Pageable pageable);
 
     /**
      * Đánh dấu đã đọc tất cả tin nhắn trong conversation mà người đọc KHÔNG phải sender.
