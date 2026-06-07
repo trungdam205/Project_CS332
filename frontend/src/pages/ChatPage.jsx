@@ -707,7 +707,7 @@ export default function ChatPage() {
                       {getOtherParticipant(selectedConvo)?.fullName}
                     </h3>
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-surface-200 text-surface-700 rounded-md shrink-0">
-                      ID: {getOtherParticipant(selectedConvo)?.userId ? (isOwner ? 'T' : 'L') + getOtherParticipant(selectedConvo).userId : ''}
+                      ID: {getOtherParticipant(selectedConvo)?.userId ?? ''}
                     </span>
                   </div>
                   {getOtherParticipant(selectedConvo)?.deleted ? (
