@@ -135,9 +135,8 @@ export default function RoomDetailPage() {
         }
       }
 
-      if (data.status === 'unavailable' || data.status === 'UNAVAILABLE') {
-        fetchActiveRent(id)
-      }
+      // Luôn tải active contract nếu phòng có, tránh DB bị lệch trạng thái
+      fetchActiveRent(id)
     } catch (err) {
       setError('Không thể tải thông tin phòng.')
       console.error(err)

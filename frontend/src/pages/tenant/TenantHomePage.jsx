@@ -155,6 +155,13 @@ export default function TenantHomePage() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [pendingPostForChat, setPendingPostForChat] = useState(null)
 
+  // Redirect owner to dashboard
+  useEffect(() => {
+    if (user && (user.role?.toLowerCase() === 'owner' || user.role?.toLowerCase() === 'role_owner')) {
+      navigate('/owner/dashboard')
+    }
+  }, [user, navigate])
+
   useEffect(() => {
     fetchActivePosts()
     fetchAmenities()

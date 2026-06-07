@@ -452,9 +452,9 @@ export default function BillsPage() {
 
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 pb-6 border-b border-surface-100">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-surface-400">Hóa đơn dịch vụ</span>
-                <h2 className="text-xl font-bold text-surface-950 mt-1">Phòng {rooms.find(r => r.roomId === Number(selectedRoomId))?.roomNumber}</h2>
-                <p className="text-sm text-surface-500 mt-0.5">Tháng {month}/{year}</p>
+                <span className="text-xs font-semibold uppercase tracking-wider text-surface-400">Chi tiết hóa đơn phòng</span>
+                <h2 className="text-xl font-bold text-surface-950 mt-1">Phòng {generatedBill.roomNumber || (rooms.find(r => r.roomId === Number(generatedBill.roomId))?.roomNumber) || 'Trống'}</h2>
+                <p className="text-sm text-surface-500 mt-0.5">Tháng {generatedBill.billingMonth}/{generatedBill.billingYear}</p>
               </div>
               <div className="flex flex-col sm:items-end">
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(generatedBill.status).bg}`}>
@@ -491,17 +491,13 @@ export default function BillsPage() {
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền điện</p>
-                      {rooms.find(r => r.roomId === Number(generatedBill.roomId))?.elecKind === 'elec_normal' ? (
+                      {(generatedBill.elecKind === 'elec_normal' || (rooms.find(r => r.roomId === Number(generatedBill.roomId))?.elecKind === 'elec_normal')) ? (
                         <p className="text-xs text-surface-400">Tính theo giá điện sinh hoạt (hóa đơn EVN)</p>
                       ) : generatedBill.elecPrevious != null && generatedBill.elecCurrent != null ? (
                         <p className="text-xs text-surface-400">
-                          Chỉ số: {Number(generatedBill.elecPrevious)} → {Number(generatedBill.elecCurrent)}
-                          {' '}({(Number(generatedBill.elecCurrent) - Number(generatedBill.elecPrevious)).toFixed(1)} kWh)
-                          {(generatedBill.elecPriceKwh != null && Number(generatedBill.elecPriceKwh) > 0)
-                            ? ` × ${formatCurrency(generatedBill.elecPriceKwh)}/kWh`
-                            : (generatedBill.elecAmount != null && Number(generatedBill.elecAmount) > 0)
-                              ? ` × ${formatCurrency(generatedBill.elecAmount)}/kWh`
-                              : ' × giá sinh hoạt'}
+                          Chỉ số: {generatedBill.elecPrevious} → {generatedBill.elecCurrent}
+                          {' '}({(generatedBill.elecCurrent - generatedBill.elecPrevious).toFixed(1)} kWh)
+                          {' '}× {formatCurrency(generatedBill.elecPriceKwh || generatedBill.elecAmount)}/kWh
                         </p>
                       ) : (
                         <p className="text-xs text-surface-400">Tính theo chỉ số điện năng tiêu thụ</p>
@@ -521,13 +517,9 @@ export default function BillsPage() {
                       <p className="font-medium text-surface-800">Tiền nước</p>
                       {generatedBill.waterPrevious != null && generatedBill.waterCurrent != null ? (
                         <p className="text-xs text-surface-400">
-                          Chỉ số: {Number(generatedBill.waterPrevious)} → {Number(generatedBill.waterCurrent)}
-                          {' '}({(Number(generatedBill.waterCurrent) - Number(generatedBill.waterPrevious)).toFixed(1)} m³)
-                          {(generatedBill.waterPriceM3 != null && Number(generatedBill.waterPriceM3) > 0)
-                            ? ` × ${formatCurrency(generatedBill.waterPriceM3)}/m³`
-                            : (generatedBill.waterAmount != null && Number(generatedBill.waterAmount) > 0)
-                              ? ` × ${formatCurrency(generatedBill.waterAmount)}/m³`
-                              : ''}
+                          Chỉ số: {generatedBill.waterPrevious} → {generatedBill.waterCurrent}
+                          {' '}({(generatedBill.waterCurrent - generatedBill.waterPrevious).toFixed(1)} m³)
+                          {' '}× {formatCurrency(generatedBill.waterPriceM3 || generatedBill.waterAmount)}/m³
                         </p>
                       ) : (
                         <p className="text-xs text-surface-400">Tính theo thể tích nước sạch tiêu thụ</p>
@@ -544,7 +536,8 @@ export default function BillsPage() {
                       <Wifi size={16} />
                     </div>
                     <div>
-                      <p className="font-medium text-surface-800">Dịch vụ & Tiện ích bổ sung</p>
+                      <p className="font-medium text-surface-800">Dịch vụ & Tiện ích</p>
+                      <p className="text-xs text-surface-400">Phí dịch vụ cố định (rác, mạng, vệ sinh...)</p>
                     </div>
                   </div>
                   <span className="font-semibold text-surface-900">{formatCurrency(generatedBill.amenityBill)}</span>

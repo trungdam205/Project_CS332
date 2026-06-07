@@ -78,6 +78,12 @@ public class ContractService {
             throw new RuntimeException("Mã OTP ký kết không chính xác!");
         }
 
+        // Kiểm tra xem phòng này đã có hợp đồng nào hoạt động chưa để chặn ký trùng
+        java.util.List<Contract> activeContractsForRoom = contractRepository.findByRoomIdAndStatus(contract.getRoomId(), "active");
+        if (!activeContractsForRoom.isEmpty()) {
+            throw new RuntimeException("Phòng này đã có hợp đồng thuê khác đang hoạt động! Không thể ký thêm hợp đồng.");
+        }
+
         // Cập nhật trạng thái hợp đồng thành active
         contract.setStatus("active");
         contract.setSignedAt(LocalDateTime.now());
@@ -170,8 +176,12 @@ public class ContractService {
         contract.setStatus("terminated");
         contract.setUpdatedAt(LocalDateTime.now());
         
-        // Cập nhật trạng thái phòng thành 'available' (Trống)
-        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", contract.getRoomId());
+        // Cập nhật trạng thái phòng thành 'available' (Trống) chỉ khi không còn hợp đồng active nào khác cho phòng này
+        java.util.List<Contract> activeContractsForRoom = contractRepository.findByRoomIdAndStatus(contract.getRoomId(), "active");
+        activeContractsForRoom.removeIf(c -> c.getContractId().equals(contractId));
+        if (activeContractsForRoom.isEmpty()) {
+            jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", contract.getRoomId());
+        }
         
         return contractRepository.save(contract);
     }

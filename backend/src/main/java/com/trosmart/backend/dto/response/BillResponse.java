@@ -50,4 +50,7 @@ public class BillResponse {
 
     // Tiền cọc (chỉ xuất hiện trên hóa đơn tháng đầu)
     private BigDecimal depositAmount;
+
+    private String elecKind;
 }
+

@@ -267,11 +267,15 @@ public class BillService {
                 String roomNum = "";
                 BigDecimal elecPriceKwh = null;
                 BigDecimal waterPriceM3 = null;
+                String elecKind = null;
                 java.util.Optional<Room> roomOpt = roomRepository.findById(record.getRoomId());
                 if (roomOpt.isPresent()) {
                     roomNum = roomOpt.get().getRoomNumber();
                     elecPriceKwh = roomOpt.get().getElecPriceKwh();
                     waterPriceM3 = roomOpt.get().getWaterPriceM3();
+                    if (roomOpt.get().getElecKind() != null) {
+                        elecKind = roomOpt.get().getElecKind().name();
+                    }
                 }
 
                 Long ownerId = null;
@@ -310,6 +314,7 @@ public class BillService {
                         .roomId(record.getRoomId())
                         .ownerId(ownerId)
                         .tenantId(tenantId)
+                        .elecKind(elecKind)
                         .build());
             }
         }

@@ -103,10 +103,15 @@ export default function MyBillsPage() {
         ? contracts.filter(c => c.status === 'active')
         : []
       
+      // 2. Luôn tải toàn bộ hóa đơn của khách thuê (ngay cả khi hợp đồng đã bị chấm dứt để họ vẫn có thể xem/trả nợ)
+      const res = await billApi.getBillsForTenant(user.userId)
+      const list = res.data?.data || res.data
+      setBills(Array.isArray(list) ? list : [])
+
       if (activeContracts.length > 0) {
         setHasRoom(true)
         
-        // 2. Tải thông tin chi tiết tất cả các phòng để lấy số phòng
+        // 3. Tải thông tin chi tiết tất cả các phòng để lấy số phòng
         const roomPromises = activeContracts.map(async (c) => {
           try {
             const roomRes = await roomApi.getById(c.roomId || c.room_id)
@@ -118,15 +123,9 @@ export default function MyBillsPage() {
         })
         const roomDataList = await Promise.all(roomPromises)
         setMyRooms(roomDataList.filter(r => r !== null))
-        
-        // 3. Tải toàn bộ hóa đơn của khách thuê
-        const res = await billApi.getBillsForTenant(user.userId)
-        const list = res.data?.data || res.data
-        setBills(Array.isArray(list) ? list : [])
       } else {
         setHasRoom(false)
         setMyRooms([])
-        setBills([])
       }
     } catch (err) {
       console.error(err)
@@ -308,7 +307,7 @@ export default function MyBillsPage() {
         </div>
       )}
 
-      {!hasRoom ? (
+      {!hasRoom && bills.length === 0 ? (
         <div className="bg-white border border-surface-200 rounded-3xl p-8 sm:p-12 text-center max-w-md mx-auto shadow-xl animate-fade-in print:hidden">
           <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-primary-600 shadow-inner">
             <Receipt size={32} />
@@ -358,42 +357,56 @@ export default function MyBillsPage() {
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền thuê phòng</p>
-                      <p className="text-xs text-surface-400">Giá thuê phòng cố định</p>
+                      <p className="text-xs text-surface-400">Giá phòng cố định hàng tháng</p>
                     </div>
                   </div>
                   <span className="font-semibold text-surface-900">{formatCurrency(selectedBill.roomBill)}</span>
                 </div>
 
                 {/* Electricity */}
-                <div className="flex justify-between items-center text-sm py-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-warning-50 text-warning-600 rounded-lg">
+                <div className="flex justify-between items-start text-sm py-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-1.5 bg-warning-50 text-warning-600 rounded-lg mt-0.5">
                       <Zap size={16} />
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền điện</p>
-                      <p className="text-xs text-surface-400">
-                        Chỉ số: {selectedBill.elecPrevious} → {selectedBill.elecCurrent} ({selectedBill.elecCurrent - selectedBill.elecPrevious} kWh) × {formatCurrency(selectedBill.elecAmount)}/kWh
-                      </p>
+                      {selectedBill.elecKind === 'elec_normal' ? (
+                        <p className="text-xs text-surface-400">Tính theo giá điện sinh hoạt (hóa đơn EVN)</p>
+                      ) : selectedBill.elecPrevious != null && selectedBill.elecCurrent != null ? (
+                        <p className="text-xs text-surface-400">
+                          Chỉ số: {selectedBill.elecPrevious} → {selectedBill.elecCurrent}
+                          {' '}({(selectedBill.elecCurrent - selectedBill.elecPrevious).toFixed(1)} kWh)
+                          {' '}× {formatCurrency(selectedBill.elecPriceKwh || selectedBill.elecAmount)}/kWh
+                        </p>
+                      ) : (
+                        <p className="text-xs text-surface-400">Tính theo chỉ số điện năng tiêu thụ</p>
+                      )}
                     </div>
                   </div>
-                  <span className="font-semibold text-surface-900">{formatCurrency(selectedBill.elecBill)}</span>
+                  <span className="font-semibold text-surface-900 shrink-0 ml-4">{formatCurrency(selectedBill.elecBill)}</span>
                 </div>
 
                 {/* Water */}
-                <div className="flex justify-between items-center text-sm py-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                <div className="flex justify-between items-start text-sm py-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg mt-0.5">
                       <Droplets size={16} />
                     </div>
                     <div>
                       <p className="font-medium text-surface-800">Tiền nước</p>
-                      <p className="text-xs text-surface-400">
-                        Chỉ số: {selectedBill.waterPrevious} → {selectedBill.waterCurrent} ({selectedBill.waterCurrent - selectedBill.waterPrevious} m³) × {formatCurrency(selectedBill.waterAmount)}/m³
-                      </p>
+                      {selectedBill.waterPrevious != null && selectedBill.waterCurrent != null ? (
+                        <p className="text-xs text-surface-400">
+                          Chỉ số: {selectedBill.waterPrevious} → {selectedBill.waterCurrent}
+                          {' '}({(selectedBill.waterCurrent - selectedBill.waterPrevious).toFixed(1)} m³)
+                          {' '}× {formatCurrency(selectedBill.waterPriceM3 || selectedBill.waterAmount)}/m³
+                        </p>
+                      ) : (
+                        <p className="text-xs text-surface-400">Tính theo thể tích nước sạch tiêu thụ</p>
+                      )}
                     </div>
                   </div>
-                  <span className="font-semibold text-surface-900">{formatCurrency(selectedBill.waterBill)}</span>
+                  <span className="font-semibold text-surface-900 shrink-0 ml-4">{formatCurrency(selectedBill.waterBill)}</span>
                 </div>
 
                 {/* Amenities */}
@@ -403,7 +416,7 @@ export default function MyBillsPage() {
                       <Wifi size={16} />
                     </div>
                     <div>
-                      <p className="font-medium text-surface-800">Dịch vụ tiện ích khác</p>
+                      <p className="font-medium text-surface-800">Dịch vụ & Tiện ích</p>
                       <p className="text-xs text-surface-400">Phí dịch vụ cố định (rác, mạng, vệ sinh...)</p>
                     </div>
                   </div>
@@ -673,6 +686,12 @@ export default function MyBillsPage() {
                     {formatCurrency(paymentBill.elecBill + paymentBill.waterBill + paymentBill.amenityBill)}
                   </span>
                 </div>
+                {paymentBill.depositAmount > 0 && (
+                  <div className="flex justify-between text-xs text-surface-500">
+                    <span>Tiền đặt cọc (tháng đầu):</span>
+                    <span className="font-medium text-surface-800">{formatCurrency(paymentBill.depositAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm font-bold text-surface-900 pt-2 border-t border-surface-200">
                   <span>Số tiền cần chuyển:</span>
                   <span className="text-primary-600">{formatCurrency(paymentBill.totalAmount)}</span>

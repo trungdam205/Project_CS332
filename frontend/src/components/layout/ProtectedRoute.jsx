@@ -24,8 +24,9 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (requiredRole) {
-    const userRole = user?.role?.toLowerCase()
-    if (userRole !== requiredRole.toLowerCase()) {
+    const userRole = user?.role?.toLowerCase()?.replace('role_', '')
+    const targetRole = requiredRole.toLowerCase()?.replace('role_', '')
+    if (userRole !== targetRole) {
       // Chuyển hướng về trang phù hợp với role
       const redirectPath = userRole === 'owner' ? '/owner/dashboard' : '/tenant'
       return <Navigate to={redirectPath} replace />

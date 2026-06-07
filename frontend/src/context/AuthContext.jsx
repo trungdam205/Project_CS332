@@ -68,8 +68,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   // Kiểm tra role
-  const isOwner = user?.role === 'owner' || user?.role === 'OWNER'
-  const isTenant = user?.role === 'tenant' || user?.role === 'TENANT'
+  const isOwner = user?.role?.toLowerCase() === 'owner' || user?.role?.toLowerCase() === 'role_owner'
+  const isTenant = user?.role?.toLowerCase() === 'tenant' || user?.role?.toLowerCase() === 'role_tenant'
   const isAuthenticated = !!user
 
   const value = {
