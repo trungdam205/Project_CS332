@@ -40,7 +40,7 @@ public class ContractController {
     public ResponseEntity<Contract> getActiveContract(@PathVariable Long tenantId) {
         Contract contract = contractService.getActiveContractByTenantId(tenantId);
         if (contract == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(null);
         }
         return ResponseEntity.ok(contract);
     }
@@ -51,7 +51,7 @@ public class ContractController {
     public ResponseEntity<?> getActiveContractByRoom(@PathVariable Long roomId) {
         Contract contract = contractService.getActiveContractByRoomId(roomId);
         if (contract == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(null);
         }
         
         com.trosmart.backend.entity.User tenant = userRepository.findActiveById(contract.getTenantId()).orElse(null);
