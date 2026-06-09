@@ -4,8 +4,8 @@ export const postApi = {
   // Tạo tin đăng mới
   create: (data) => api.post('/api/posts', data),
 
-  // Lấy danh sách tin đăng (lọc theo status)
-  getAll: (status = 'all') => api.get('/api/posts', { params: { status } }),
+  // Lấy danh sách tin đăng (lọc theo status, ownerId)
+  getAll: (status = 'all', ownerId = null) => api.get('/api/posts', { params: { status, ownerId } }),
 
   // Lấy chi tiết tin đăng
   getById: (postId) => api.get(`/api/posts/${postId}`),

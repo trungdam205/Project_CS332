@@ -43,6 +43,11 @@ public class PostService {
         return postRepository.findAllActivePosts();
     }
 
+    // Get posts by owner ID
+    public List<Post> getPostsByOwnerId(Long ownerId) {
+        return postRepository.findByOwnerId(ownerId);
+    }
+
     // Get post by ID
     public Optional<Post> getPostById(Long postId) {
         return postRepository.findById(postId);

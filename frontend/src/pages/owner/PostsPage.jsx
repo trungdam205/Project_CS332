@@ -130,7 +130,7 @@ export default function PostsPage() {
     try {
       setLoading(true)
       setError('')
-      const res = await postApi.getAll()
+      const res = await postApi.getAll('all', user.userId)
       const rawData = res.data?.data !== undefined ? res.data.data : res.data
       const postsData = Array.isArray(rawData) ? rawData : []
 

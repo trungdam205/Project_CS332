@@ -7,6 +7,7 @@ import com.trosmart.backend.dto.response.PropertyResponse;
 import com.trosmart.backend.entity.Property;
 import com.trosmart.backend.entity.Room;
 import com.trosmart.backend.entity.RoomAmenity;
+import com.trosmart.backend.repository.PostRepository;
 import com.trosmart.backend.repository.PropertyRepository;
 import com.trosmart.backend.repository.RoomAmenityRepository;
 import com.trosmart.backend.repository.RoomRepository;
@@ -25,11 +26,13 @@ public class PropertyServiceImpl implements PropertyService {
     private final PropertyRepository propertyRepository;
     private final RoomRepository roomRepository;
     private final RoomAmenityRepository roomAmenityRepository;
+    private final PostRepository postRepository;
 
-    public PropertyServiceImpl(PropertyRepository propertyRepository, RoomRepository roomRepository, RoomAmenityRepository roomAmenityRepository) {
+    public PropertyServiceImpl(PropertyRepository propertyRepository, RoomRepository roomRepository, RoomAmenityRepository roomAmenityRepository, PostRepository postRepository) {
         this.propertyRepository = propertyRepository;
         this.roomRepository = roomRepository;
         this.roomAmenityRepository = roomAmenityRepository;
+        this.postRepository = postRepository;
     }
 
     @Override
@@ -68,6 +71,8 @@ public class PropertyServiceImpl implements PropertyService {
         property.setWaterPriceM3(request.getWaterPriceM3());
         property.setElecKind(request.getElecKind());
         property.setElecPriceKwh(request.getElecPriceKwh());
+        property.setLatitude(request.getLatitude());
+        property.setLongitude(request.getLongitude());
 
         Property savedProperty = propertyRepository.save(property);
         return PropertyResponse.fromEntity(savedProperty);
@@ -113,6 +118,12 @@ public class PropertyServiceImpl implements PropertyService {
         for (Room room : rooms) {
             room.setDeletedAt(now);
             roomRepository.save(room);
+
+            // Tự động ẩn tin đăng khi phòng bị xóa mềm
+            postRepository.findByRoomId(room.getRoomId()).ifPresent(post -> {
+                post.setStatus("hidden");
+                postRepository.save(post);
+            });
         }
 
         // 3. Ép xả bộ nhớ đệm xuống DB ngay lập tức để tránh lỗi cache trơ dữ liệu cũ

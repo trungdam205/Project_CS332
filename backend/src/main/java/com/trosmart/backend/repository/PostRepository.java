@@ -37,6 +37,16 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     """)
     List<Post> findAllActivePosts();
 
+    @Query("""
+        SELECT p FROM Post p
+        JOIN Room r ON p.roomId = r.roomId
+        JOIN Property pr ON r.property.propertyId = pr.propertyId
+        WHERE pr.ownerId = :ownerId
+          AND r.deletedAt IS NULL
+          AND pr.deletedAt IS NULL
+    """)
+    List<Post> findByOwnerId(@Param("ownerId") Long ownerId);
+
     Optional<Post> findByRoomId(Long roomId);
 
     // Tự động ẩn tin đăng khi hợp đồng được ký (Chuyển status thành 'hidden') - (UR-L02)

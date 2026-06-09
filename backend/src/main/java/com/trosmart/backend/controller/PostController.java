@@ -30,11 +30,20 @@ public class PostController {
         return ResponseEntity.ok(post);
     }
 
-    // Get all posts with optional status filter
+    // Get all posts with optional status and owner filter
     @GetMapping
-    public ResponseEntity<List<Post>> getAllPosts(@RequestParam(required = false) String status) {
+    public ResponseEntity<List<Post>> getAllPosts(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long ownerId) {
         List<Post> posts;
-        if (status != null && !status.isEmpty() && !status.equalsIgnoreCase("all")) {
+        if (ownerId != null) {
+            posts = postService.getPostsByOwnerId(ownerId);
+            if (status != null && !status.isEmpty() && !status.equalsIgnoreCase("all")) {
+                posts = posts.stream()
+                        .filter(p -> p.getStatus().equalsIgnoreCase(status))
+                        .toList();
+            }
+        } else if (status != null && !status.isEmpty() && !status.equalsIgnoreCase("all")) {
             posts = postService.getAllPostsByStatus(status);
         } else {
             posts = postService.getAllPosts();
