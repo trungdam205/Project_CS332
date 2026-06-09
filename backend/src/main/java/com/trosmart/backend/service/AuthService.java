@@ -72,6 +72,9 @@ public class AuthService {
         if (req.getEmail() == null || req.getEmail().trim().isEmpty()) {
             throw new IllegalArgumentException("Email không được để trống");
         }
+        if (!req.getEmail().contains("@")) {
+            throw new IllegalArgumentException("Email không đúng định dạng");
+        }
         if (req.getPassword() == null) {
             throw new NullPointerException("Mật khẩu không được để trống");
         }

@@ -74,6 +74,10 @@ public class ContractService {
             return "Hợp đồng này đã được ký và kích hoạt trước đó!";
         }
 
+        if (contract.getCreatedAt() != null && contract.getCreatedAt().plusMinutes(5).isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Mã OTP đã hết hạn!");
+        }
+
         if (!contract.getESignatureOtp().equals(otpCode)) {
             throw new RuntimeException("Mã OTP ký kết không chính xác!");
         }

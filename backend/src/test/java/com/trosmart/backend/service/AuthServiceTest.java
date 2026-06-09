@@ -83,4 +83,60 @@ public class AuthServiceTest {
             authService.login(req);
         });
     }
+
+    @Test
+    public void testLoginWithValidCredentials() {
+        // EP-AUTH-01: Valid credentials
+        Role role = roleRepository.findByName("tenant")
+                .orElseGet(() -> roleRepository.save(Role.builder().name("tenant").description("Tenant Role").build()));
+
+        String email = "valid.user@example.com";
+        String plainPassword = "correctPassword123";
+
+        User user = User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(plainPassword))
+                .fullName("Valid Tenant")
+                .role(role)
+                .build();
+        userRepository.save(user);
+
+        LoginRequest req = new LoginRequest();
+        req.setEmail(email);
+        req.setPassword(plainPassword);
+
+        com.trosmart.backend.dto.response.AuthResponse response = authService.login(req);
+        assertNotNull(response);
+        assertNotNull(response.getAccessToken());
+        assertEquals("Bearer", response.getTokenType());
+        assertEquals(email, response.getUser().getEmail());
+    }
+
+    @Test
+    public void testLoginWithNonExistentEmail() {
+        // EP-AUTH-03: Non-existent email
+        LoginRequest req = new LoginRequest();
+        req.setEmail("nonexistent.user@example.com");
+        req.setPassword("anyPassword");
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            authService.login(req);
+        });
+
+        assertEquals("Email hoặc mật khẩu không đúng", exception.getMessage());
+    }
+
+    @Test
+    public void testLoginWithMalformedEmail() {
+        // EP-AUTH-04: Malformed email format
+        LoginRequest req = new LoginRequest();
+        req.setEmail("notanemail");
+        req.setPassword("anyPassword");
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            authService.login(req);
+        });
+
+        assertEquals("Email không đúng định dạng", exception.getMessage());
+    }
 }

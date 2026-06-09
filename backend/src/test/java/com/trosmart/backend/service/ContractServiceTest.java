@@ -164,4 +164,88 @@ public class ContractServiceTest {
         });
         assertEquals("Mã OTP ký kết không chính xác!", exception.getMessage());
     }
+
+    @Test
+    public void testSignContractWithCorrectOTP() {
+        // EP-OTP-01: Correct OTP
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty(), "Rooms list should not be empty");
+        Room room = rooms.get(0);
+
+        // Ensure room is available
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty(), "Users list should not be empty");
+        User user = users.get(0);
+
+        // Prepare request
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusMonths(6));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        // Create draft contract
+        Contract contract = contractService.createContract(request, 1L);
+        assertNotNull(contract);
+        assertEquals("pending", contract.getStatus());
+
+        // Sign contract with correct OTP
+        String result = contractService.verifySignature(contract.getContractId(), contract.getESignatureOtp());
+        assertTrue(result.contains("thành công") || result.contains("kích hoạt"));
+
+        // Verify contract status is now 'active'
+        Contract signedContract = contractRepository.findById(contract.getContractId()).orElseThrow();
+        assertEquals("active", signedContract.getStatus());
+
+        // Verify room status in DB is now 'unavailable' (which represents occupied/rented)
+        String roomStatus = jdbcTemplate.queryForObject("SELECT status FROM `room` WHERE room_id = ?", String.class, room.getRoomId());
+        assertEquals("unavailable", roomStatus);
+    }
+
+    @Test
+    public void testSignContractWithExpiredOTP() {
+        // EP-OTP-03: Expired OTP
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty(), "Rooms list should not be empty");
+        Room room = rooms.get(0);
+
+        // Ensure room is available
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty(), "Users list should not be empty");
+        User user = users.get(0);
+
+        // Prepare request
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusMonths(6));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        // Create draft contract
+        Contract contract = contractService.createContract(request, 1L);
+        assertNotNull(contract);
+
+        // Force contract's createdAt to 10 minutes ago to simulate expiration
+        contract.setCreatedAt(java.time.LocalDateTime.now().minusMinutes(10));
+        contractRepository.saveAndFlush(contract);
+
+        // Attempt to verify signature with the correct OTP, but it should fail because it has expired
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            contractService.verifySignature(contract.getContractId(), contract.getESignatureOtp());
+        });
+
+        assertEquals("Mã OTP đã hết hạn!", exception.getMessage());
+
+        // Verify contract status remains 'pending'
+        Contract fetchedContract = contractRepository.findById(contract.getContractId()).orElseThrow();
+        assertEquals("pending", fetchedContract.getStatus());
+    }
 }
