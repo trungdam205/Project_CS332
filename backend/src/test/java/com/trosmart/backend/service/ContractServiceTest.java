@@ -5,6 +5,7 @@ import com.trosmart.backend.entity.Contract;
 import com.trosmart.backend.entity.Room;
 import com.trosmart.backend.entity.User;
 import com.trosmart.backend.repository.ContractRepository;
+import com.trosmart.backend.repository.NotificationRepository;
 import com.trosmart.backend.repository.RoomRepository;
 import com.trosmart.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,9 @@ public class ContractServiceTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
 
     @Test
     public void testCreateContractOnUnavailableRoomThrowsException() {
@@ -247,5 +251,141 @@ public class ContractServiceTest {
         // Verify contract status remains 'pending'
         Contract fetchedContract = contractRepository.findById(contract.getContractId()).orElseThrow();
         assertEquals("pending", fetchedContract.getStatus());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // EP-EXPIRY-01: Hợp đồng còn ≤ 7 ngày → phải có notification
+    // ══════════════════════════════════════════════════════════
+    @Test
+    public void testContractExpiryNotification_TriggersWhenWithin7Days() {
+        // Lấy room và user có sẵn
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty(), "Rooms list should not be empty");
+        Room room = rooms.get(0);
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty(), "Users list should not be empty");
+        User user = users.get(0);
+
+        // Tạo hợp đồng với endDate = hôm nay + 3 ngày (nằm trong ngưỡng 7 ngày)
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now().minusMonths(6));
+        request.setEndDate(LocalDate.now().plusDays(3));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        Contract contract = contractService.createContract(request, 1L);
+        assertNotNull(contract);
+
+        // Ký hợp đồng để trạng thái = "active"
+        String result = contractService.verifySignature(contract.getContractId(), contract.getESignatureOtp());
+        assertTrue(result.contains("thành công") || result.contains("kích hoạt"));
+
+        // Đếm notification trước khi check
+        long beforeCount = notificationRepository.count();
+
+        // Gọi method kiểm tra hợp đồng sắp hết hạn
+        int notified = contractService.checkAndPushContractExpiryNotifications();
+
+        // Phải có ít nhất 1 hợp đồng được thông báo
+        assertTrue(notified >= 1, "Phải có ít nhất 1 hợp đồng sắp hết hạn được push notification");
+
+        // Phải có notification mới được tạo
+        long afterCount = notificationRepository.count();
+        assertTrue(afterCount > beforeCount, "Phải có notification mới được tạo");
+
+        // Kiểm tra loại notification là contract_expiry
+        notificationRepository.findAll().stream()
+                .filter(n -> n.getRefId() != null && n.getRefId().equals(contract.getContractId()))
+                .forEach(n -> assertEquals("contract_expiry", n.getType().name(),
+                        "Notification type phải là contract_expiry"));
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // EP-EXPIRY-02: Hợp đồng còn > 7 ngày → KHÔNG trigger notification
+    // ══════════════════════════════════════════════════════════
+    @Test
+    public void testContractExpiryNotification_DoesNotTriggerWhenOver7Days() {
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty());
+        Room room = rooms.get(0);
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty());
+        User user = users.get(0);
+
+        // endDate = hôm nay + 30 ngày (ngoài ngưỡng 7 ngày)
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusDays(30));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        Contract contract = contractService.createContract(request, 1L);
+        contractService.verifySignature(contract.getContractId(), contract.getESignatureOtp());
+
+        long beforeCount = notificationRepository.count();
+
+        // Gọi check — hợp đồng endDate+30 ngày sẽ không nằm trong khoảng [today, today+7]
+        contractService.checkAndPushContractExpiryNotifications();
+
+        long afterCount = notificationRepository.count();
+
+        // Số notification phải KHÔNG tăng cho hợp đồng này
+        boolean noNewExpiryForThisContract = notificationRepository.findAll().stream()
+                .filter(n -> n.getRefId() != null && n.getRefId().equals(contract.getContractId()))
+                .noneMatch(n -> "contract_expiry".equals(n.getType().name()));
+        assertTrue(noNewExpiryForThisContract,
+                "Hợp đồng còn 30 ngày KHÔNG được tạo notification contract_expiry");
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // EP-EXPIRY-03: Hợp đồng đã terminated → KHÔNG trigger notification
+    // ══════════════════════════════════════════════════════════
+    @Test
+    public void testContractExpiryNotification_DoesNotTriggerForTerminatedContract() {
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty());
+        Room room = rooms.get(0);
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty());
+        User user = users.get(0);
+
+        // Tạo hợp đồng sắp hết hạn (còn 3 ngày) nhưng sẽ terminate trước khi check
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now().minusMonths(6));
+        request.setEndDate(LocalDate.now().plusDays(3));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        Contract contract = contractService.createContract(request, 1L);
+        contractService.verifySignature(contract.getContractId(), contract.getESignatureOtp());
+
+        // Terminate hợp đồng — status trở thành "terminated"
+        contractService.terminateContract(contract.getContractId());
+
+        // Xác nhận trạng thái đã là terminated
+        Contract terminated = contractRepository.findById(contract.getContractId()).orElseThrow();
+        assertEquals("terminated", terminated.getStatus());
+
+        // Gọi check — hợp đồng terminated KHÔNG nằm trong query (chỉ lấy status = 'active')
+        contractService.checkAndPushContractExpiryNotifications();
+
+        // Không được có notification contract_expiry cho hợp đồng này
+        boolean noExpiryNotification = notificationRepository.findAll().stream()
+                .filter(n -> n.getRefId() != null && n.getRefId().equals(contract.getContractId()))
+                .noneMatch(n -> "contract_expiry".equals(n.getType().name()));
+        assertTrue(noExpiryNotification,
+                "Hợp đồng đã terminated KHÔNG được tạo notification contract_expiry");
     }
 }

@@ -2,15 +2,20 @@ package com.trosmart.backend.service;
 
 import com.trosmart.backend.dto.request.ContractRequest;
 import com.trosmart.backend.entity.Contract;
+import com.trosmart.backend.entity.User;
 import com.trosmart.backend.repository.ContractRepository;
 import com.trosmart.backend.repository.PostRepository;
+import com.trosmart.backend.repository.UserRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +24,8 @@ public class ContractService {
     private final ContractRepository contractRepository;
     private final PostRepository postRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final NotificationService notificationService;
+    private final UserRepository userRepository;
 
     // 1. Tạo hợp đồng nháp và sinh mã OTP hệ thống lưu vào e_signature_otp
     @Transactional
@@ -188,5 +195,37 @@ public class ContractService {
         }
         
         return contractRepository.save(contract);
+    }
+
+    // 11. Kiểm tra hợp đồng sắp hết hạn (≤ 7 ngày) và push notification
+    @Transactional
+    public int checkAndPushContractExpiryNotifications() {
+        LocalDate today = LocalDate.now();
+        LocalDate threshold = today.plusDays(7);
+
+        // Lấy tất cả hợp đồng active có endDate trong khoảng (today, today+7]
+        List<Contract> expiringContracts = contractRepository
+                .findByStatusAndEndDateBetween("active", today, threshold);
+
+        int count = 0;
+        for (Contract contract : expiringContracts) {
+            long daysLeft = ChronoUnit.DAYS.between(today, contract.getEndDate());
+            String roomNumber = jdbcTemplate.queryForObject(
+                    "SELECT room_number FROM `room` WHERE room_id = ?",
+                    String.class, contract.getRoomId());
+
+            // Push cho tenant
+            userRepository.findById(contract.getTenantId()).ifPresent(tenant ->
+                    notificationService.pushContractExpiry(tenant, contract.getContractId(), roomNumber)
+            );
+
+            // Push cho owner
+            userRepository.findById(contract.getOwnerId()).ifPresent(owner ->
+                    notificationService.pushContractExpiry(owner, contract.getContractId(), roomNumber)
+            );
+
+            count++;
+        }
+        return count;
     }
 }
