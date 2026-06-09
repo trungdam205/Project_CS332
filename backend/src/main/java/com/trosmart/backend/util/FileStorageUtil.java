@@ -54,11 +54,8 @@ public class FileStorageUtil {
         Map<?, ?> result = cloudinary.uploader().upload(
                 file.getBytes(),
                 ObjectUtils.asMap(
-                        "folder",       "rent_plus/" + subDir,   // folder trên Cloudinary
-                        "resource_type","image",
-                        // Tự động tối ưu chất lượng và format khi serve
-                        "quality",      "auto",
-                        "fetch_format", "auto"
+                        "folder",        "rent_plus/" + subDir,  // folder trên Cloudinary
+                        "resource_type", "image"
                 )
         );
 
