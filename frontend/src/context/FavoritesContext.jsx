@@ -7,7 +7,7 @@ const MAX_FAVORITES = 15
 
 export function FavoritesProvider({ children }) {
   const { user } = useAuth()
-  const storageKey = `trosmart_favorites_${user?.userId || 'guest'}`
+   const storageKey = `rentplus_favorites_${user?.userId || 'guest'}`
 
   const [favorites, setFavorites] = useState(() => {
     try {

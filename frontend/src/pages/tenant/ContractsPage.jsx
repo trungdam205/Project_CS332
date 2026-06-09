@@ -452,7 +452,7 @@ export default function ContractsPage() {
                 <div>
                   <h3 className="text-lg font-bold text-surface-950">Xác thực ký hợp đồng điện tử</h3>
                   <p className="text-xs text-surface-500 mt-0.5">
-                    Hợp đồng đã được chủ nhà {contractProperty?.name || 'TroSmart Owner'} tạo. Vui lòng kiểm tra kỹ mọi điều khoản hợp đồng ở trên và nhập mã OTP dưới đây để hoàn tất ký kết.
+                    Hợp đồng đã được chủ nhà {contractProperty?.name || 'RENT+ Owner'} tạo. Vui lòng kiểm tra kỹ mọi điều khoản hợp đồng ở trên và nhập mã OTP dưới đây để hoàn tất ký kết.
                   </p>
                 </div>
               </div>

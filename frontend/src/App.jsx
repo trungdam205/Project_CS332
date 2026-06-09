@@ -29,7 +29,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <LoadingSpinner size="lg" text="Đang khởi động TroSmart..." />
+        <LoadingSpinner size="lg" text="Đang khởi động RENT+..." />
       </div>
     )
   }

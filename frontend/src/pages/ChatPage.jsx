@@ -1012,7 +1012,7 @@ export default function ChatPage() {
             <div className="p-4 bg-primary-50 text-primary-600 rounded-full mb-4 animate-bounce-slow">
               <MessageCircle size={36} />
             </div>
-            <h3 className="text-base font-bold text-surface-900">Trò chuyện TroSmart</h3>
+            <h3 className="text-base font-bold text-surface-900">Trò chuyện RENT+</h3>
             <p className="text-xs text-surface-400 max-w-sm mt-2 leading-relaxed">
               Chọn một cuộc hội thoại từ danh sách bên trái hoặc nhắn tin cho chủ nhà từ tin đăng để bắt đầu trao đổi.
             </p>
