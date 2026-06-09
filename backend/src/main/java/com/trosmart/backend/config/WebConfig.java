@@ -1,24 +1,16 @@
 package com.trosmart.backend.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.nio.file.Paths;
-
+/**
+ * WebConfig — cấu hình MVC.
+ *
+ * NOTE: Static file serving qua /uploads/** đã bị vô hiệu hóa.
+ * Tất cả ảnh được lưu trên Cloudinary và truy cập qua URL Cloudinary trực tiếp.
+ * Local filesystem trên Railway là ephemeral (mất khi redeploy).
+ */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
-
-    @Value("${app.upload.base-dir:uploads}")
-    private String baseDir;
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Resolve upload base dir to absolute URI
-        String uploadPath = Paths.get(baseDir).toAbsolutePath().toUri().toString();
-        
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(uploadPath);
-    }
+    // Static /uploads/** serving đã được loại bỏ — dùng Cloudinary thay thế
 }
