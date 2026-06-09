@@ -20,3 +20,7 @@ app:
   upload:
     base-dir: ${APP_UPLOAD_BASE_DIR:uploads}
   base-url: ${APP_BASE_URL:http://localhost:8081}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:duqh8azos}
+    api-key: ${CLOUDINARY_API_KEY:311546639235969}
+    api-secret: ${CLOUDINARY_API_SECRET:z9GFmdQVUcP5GipsMWD8_lNMI3c}
