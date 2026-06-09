@@ -69,6 +69,13 @@ public class AuthService {
     // ── Login ─────────────────────────────────────────────────
     @Transactional
     public AuthResponse login(LoginRequest req) {
+        if (req.getEmail() == null || req.getEmail().trim().isEmpty()) {
+            throw new IllegalArgumentException("Email không được để trống");
+        }
+        if (req.getPassword() == null) {
+            throw new NullPointerException("Mật khẩu không được để trống");
+        }
+
         User user = userRepository.findActiveByEmail(req.getEmail())
                 .orElseThrow(() -> new org.springframework.security.authentication
                         .BadCredentialsException("Email hoặc mật khẩu không đúng"));

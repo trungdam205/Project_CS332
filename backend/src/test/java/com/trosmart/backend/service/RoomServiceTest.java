@@ -143,4 +143,117 @@ public class RoomServiceTest {
             }
         }
     }
+
+    @Test
+    public void testSearchFilterPriceMin0() {
+        // Fetch an existing property from seeded database
+        List<Property> properties = propertyRepository.findAll();
+        assertFalse(properties.isEmpty(), "Properties list should not be empty");
+        Property property = properties.get(0);
+
+        // Create a room with base price 1,500,000
+        RoomCreateRequest request = new RoomCreateRequest();
+        request.setPropertyId(property.getPropertyId());
+        request.setRoomNumber("R-MIN0-" + java.util.UUID.randomUUID().toString().substring(0, 8));
+        request.setAreaSqm(new BigDecimal("20.0"));
+        request.setMaxCapacity(2);
+        request.setBasePrice(new BigDecimal("1500000"));
+        request.setWaterPriceM3(new BigDecimal("20000"));
+        request.setElecPriceKwh(BigDecimal.ZERO);
+        request.setElecKind(ElecKind.elec_normal);
+        RoomResponse room = roomService.createRoom(request);
+
+        // Search with minPrice=0, maxPrice=5,000,000
+        List<RoomResponse> searchResults = roomService.searchRooms(null, null, null, 0L, 5000000L, null, null, null);
+        assertNotNull(searchResults);
+        assertTrue(searchResults.stream().anyMatch(r -> r.getRoomId().equals(room.getRoomId())), 
+                   "Room priced at 1,500,000 should be returned when filtering from 0 to 5,000,000");
+    }
+
+    @Test
+    public void testSearchFilterPriceNegative() {
+        // Search with negative minPrice should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            roomService.searchRooms(null, null, null, -1L, 5000000L, null, null, null);
+        });
+    }
+
+    @Test
+    public void testSearchFilterMinGreaterThanMax() {
+        // Search with minPrice > maxPrice should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            roomService.searchRooms(null, null, null, 6000000L, 3000000L, null, null, null);
+        });
+    }
+
+    @Test
+    public void testSearchFilterPriceExactMatch() {
+        List<Property> properties = propertyRepository.findAll();
+        assertFalse(properties.isEmpty(), "Properties list should not be empty");
+        Property property = properties.get(0);
+
+        // Create a room with base price exactly 3,500,000
+        RoomCreateRequest request = new RoomCreateRequest();
+        request.setPropertyId(property.getPropertyId());
+        request.setRoomNumber("R-EX-" + java.util.UUID.randomUUID().toString().substring(0, 8));
+        request.setAreaSqm(new BigDecimal("20.0"));
+        request.setMaxCapacity(2);
+        request.setBasePrice(new BigDecimal("3500000"));
+        request.setWaterPriceM3(new BigDecimal("20000"));
+        request.setElecPriceKwh(BigDecimal.ZERO);
+        request.setElecKind(ElecKind.elec_normal);
+        RoomResponse room = roomService.createRoom(request);
+
+        // Search with minPrice=maxPrice=3,500,000
+        List<RoomResponse> searchResults = roomService.searchRooms(null, null, null, 3500000L, 3500000L, null, null, null);
+        assertNotNull(searchResults);
+        assertTrue(searchResults.stream().allMatch(r -> r.getBasePrice().longValue() == 3500000L), 
+                   "All returned rooms should be priced exactly at 3,500,000");
+        assertTrue(searchResults.stream().anyMatch(r -> r.getRoomId().equals(room.getRoomId())), 
+                   "Our created room should be in the search result");
+    }
+
+    @Test
+    public void testCreateRoomAreaZero() {
+        List<Property> properties = propertyRepository.findAll();
+        assertFalse(properties.isEmpty(), "Properties list should not be empty");
+        Property property = properties.get(0);
+
+        RoomCreateRequest request = new RoomCreateRequest();
+        request.setPropertyId(property.getPropertyId());
+        request.setRoomNumber("R-ZERO-" + java.util.UUID.randomUUID().toString().substring(0, 8));
+        request.setAreaSqm(BigDecimal.ZERO); // 0
+        request.setMaxCapacity(2);
+        request.setBasePrice(new BigDecimal("3500000"));
+        request.setWaterPriceM3(new BigDecimal("20000"));
+        request.setElecPriceKwh(BigDecimal.ZERO);
+        request.setElecKind(ElecKind.elec_normal);
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            roomService.createRoom(request);
+        });
+        assertEquals("Diện tích phải lớn hơn 0", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateRoomAreaNegative() {
+        List<Property> properties = propertyRepository.findAll();
+        assertFalse(properties.isEmpty(), "Properties list should not be empty");
+        Property property = properties.get(0);
+
+        RoomCreateRequest request = new RoomCreateRequest();
+        request.setPropertyId(property.getPropertyId());
+        request.setRoomNumber("R-NEG-" + java.util.UUID.randomUUID().toString().substring(0, 8));
+        request.setAreaSqm(new BigDecimal("-5")); // -5
+        request.setMaxCapacity(2);
+        request.setBasePrice(new BigDecimal("3500000"));
+        request.setWaterPriceM3(new BigDecimal("20000"));
+        request.setElecPriceKwh(BigDecimal.ZERO);
+        request.setElecKind(ElecKind.elec_normal);
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            roomService.createRoom(request);
+        });
+        assertEquals("Diện tích phải lớn hơn 0", exception.getMessage());
+    }
 }

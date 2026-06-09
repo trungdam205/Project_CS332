@@ -113,4 +113,55 @@ public class ContractServiceTest {
         Contract fetchedContract = contractRepository.findById(contract.getContractId()).orElseThrow();
         assertEquals("pending", fetchedContract.getStatus(), "Contract status should remain pending after signature failure");
     }
+
+    @Test
+    public void testOTPBoundaryAllZeros() {
+        // Fetch existing room and user
+        List<Room> rooms = roomRepository.findAll();
+        assertFalse(rooms.isEmpty(), "Rooms list should not be empty");
+        Room room = rooms.get(0);
+
+        // Ensure room is available
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+
+        List<User> users = userRepository.findAll();
+        assertFalse(users.isEmpty(), "Users list should not be empty");
+        User user = users.get(0);
+
+        // Prepare the contract request payload
+        ContractRequest request = new ContractRequest();
+        request.setRoomId(room.getRoomId());
+        request.setTenantId(user.getUserId());
+        request.setStartDate(LocalDate.now());
+        request.setEndDate(LocalDate.now().plusMonths(6));
+        request.setDepositAmount(new BigDecimal("1000000"));
+        request.setRentPricePerMonth(room.getBasePrice());
+
+        // Create the draft contract
+        Contract contract = contractService.createContract(request, 1L);
+        assertNotNull(contract);
+
+        // Force set the stored OTP to "000000"
+        contract.setESignatureOtp("000000");
+        contractRepository.saveAndFlush(contract);
+
+        // 1. Verify that matching signature with "000000" succeeds
+        String result = contractService.verifySignature(contract.getContractId(), "000000");
+        assertTrue(result.contains("thành công") || result.contains("kích hoạt"));
+
+        // 2. Re-create another contract to check mismatch with "000000"
+        jdbcTemplate.update("UPDATE `room` SET status = 'available' WHERE room_id = ?", room.getRoomId());
+        Contract contract2 = contractService.createContract(request, 1L);
+        assertNotNull(contract2);
+
+        // Ensure its OTP is not "000000"
+        contract2.setESignatureOtp("123456");
+        contractRepository.saveAndFlush(contract2);
+
+        // Signature with "000000" should now fail as it mismatches
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            contractService.verifySignature(contract2.getContractId(), "000000");
+        });
+        assertEquals("Mã OTP ký kết không chính xác!", exception.getMessage());
+    }
 }

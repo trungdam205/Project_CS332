@@ -60,4 +60,27 @@ public class AuthServiceTest {
 
         assertEquals("Email hoặc mật khẩu không đúng", exception.getMessage());
     }
+
+    @Test
+    public void testLoginEmptyEmail() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail(""); // Empty email
+        req.setPassword("somePassword");
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            authService.login(req);
+        });
+        assertTrue(exception.getMessage().contains("Email không được để trống") || exception.getMessage().contains("email required"));
+    }
+
+    @Test
+    public void testLoginNullPassword() {
+        LoginRequest req = new LoginRequest();
+        req.setEmail("valid@example.com");
+        req.setPassword(null); // Null password
+
+        assertThrows(RuntimeException.class, () -> {
+            authService.login(req);
+        });
+    }
 }

@@ -43,6 +43,16 @@ public class RoomServiceImpl implements RoomService {
     }
     @Override
     public List<RoomResponse> searchRooms(String district, String ward, String street, Long minPrice, Long maxPrice, String status, String type, List<Long> amenityIds) {
+        if (minPrice != null && minPrice < 0) {
+            throw new IllegalArgumentException("minPrice cannot be negative");
+        }
+        if (maxPrice != null && maxPrice < 0) {
+            throw new IllegalArgumentException("maxPrice cannot be negative");
+        }
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new IllegalArgumentException("minPrice cannot be greater than maxPrice");
+        }
+
         List<Room> allRooms = roomRepository.findAll();
 
         return allRooms.stream()
