@@ -27,6 +27,7 @@ import { roomApi } from '../../api/roomApi'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
+import { getAssetUrl } from '../../api/axiosInstance'
 
 export default function MyBillsPage() {
   const { user } = useAuth()
@@ -452,10 +453,10 @@ export default function MyBillsPage() {
                 <span className="font-semibold block text-surface-700 mb-2">Ảnh minh chứng chuyển khoản đã gửi:</span>
                 <div className="max-w-xs border border-surface-200 rounded-lg overflow-hidden">
                   <img
-                    src={selectedBill.paymentProofUrl}
+                    src={getAssetUrl(selectedBill.paymentProofUrl)}
                     alt="Minh chứng giao dịch"
                     className="w-full h-auto max-h-48 object-cover cursor-pointer"
-                    onClick={() => window.open(selectedBill.paymentProofUrl)}
+                    onClick={() => window.open(getAssetUrl(selectedBill.paymentProofUrl))}
                   />
                 </div>
               </div>
@@ -708,7 +709,7 @@ export default function MyBillsPage() {
                 ) : ownerProfile?.qrCodeUrl ? (
                   <div className="p-2 border border-surface-200 rounded-2xl inline-block bg-white shadow-sm">
                     <img
-                      src={ownerProfile.qrCodeUrl}
+                      src={getAssetUrl(ownerProfile.qrCodeUrl)}
                       alt="Mã QR thanh toán của chủ nhà"
                       className="w-44 h-44 object-contain mx-auto rounded-lg"
                     />

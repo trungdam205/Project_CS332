@@ -257,9 +257,9 @@ function BillProofContextBubble({ billId, isOwner, isMe }) {
         {bill.paymentProofUrl && (
           <div className="mt-2">
             <p className="text-[9px] font-bold text-surface-500 mb-1">Ảnh minh chứng chuyển khoản:</p>
-            <a href={bill.paymentProofUrl} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-lg border border-surface-200">
+            <a href={getAssetUrl(bill.paymentProofUrl)} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-lg border border-surface-200">
               <img
-                src={bill.paymentProofUrl}
+                src={getAssetUrl(bill.paymentProofUrl)}
                 alt="Minh chứng giao dịch"
                 className="w-full max-h-36 object-cover hover:scale-105 transition-transform duration-200"
               />
