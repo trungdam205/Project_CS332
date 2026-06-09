@@ -39,6 +39,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(jwtAuthEntryPoint) // ← thêm dòng này
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // ── Preflight CORS — BẮT BUỘC phải để trước anyRequest() ──
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         // Public endpoints
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
@@ -46,13 +49,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/amenities", "/api/v1/amenities/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/rooms/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/rooms/**").hasRole("OWNER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/rooms/**").hasRole("OWNER")                        // Static file serving
+                        .requestMatchers(HttpMethod.POST, "/api/v1/rooms/**").hasRole("OWNER")
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/api/bills/**", "/api/contracts/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
-                        // Static file serving
                         .requestMatchers("/api/v1/properties/**").permitAll()
-                        .requestMatchers("/uploads/**").permitAll()
                         // Everything else requires auth
                         .anyRequest().authenticated()
                 )
